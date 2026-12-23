@@ -12,24 +12,20 @@ const c = (s: string, copy = 0) => {
 const cs = (s: string) => s.split(' ').map((x) => c(x))
 const T = ['a', 'b', 'c', 'd']
 
-function table(n: number): Game {
+function table(n: number, canSitOut = false): Game {
   const g = newGame('ABCDE')
   for (let i = 0; i < n; i++) join(g, T[i], `J${i}`)
-  // Um pife de mão no sorteio (raro) pularia o leilão: sorteia de novo.
-  do {
-    Object.assign(g, { status: 'LOBBY', round: 0, pot: 0 })
-    for (const p of g.players) Object.assign(p, { matches: 30, status: 'ACTIVE' })
-    apply(g, 'a', { type: 'START' }, 0)
-  } while (g.phase !== 'AUCTION')
+  apply(g, 'a', { type: 'SIT_OUT', on: canSitOut }, 0)
+  apply(g, 'a', { type: 'START' }, 0)
   return g
 }
 const turnToken = (g: Game) => g.players[g.turn!].token
 const total = (g: Game) => g.pot + g.players.reduce((s, p) => s + p.matches, 0)
 const cards = (g: Game) => [...g.drawPile, ...g.discardPile, ...g.players.flatMap((p) => p.hand)]
-function toPlay(n: number) {
+function toPlay(n: number): Game {
   const g = table(n)
-  while (g.phase === 'AUCTION') apply(g, turnToken(g), { type: 'CHECK' }, 0)
-  return g
+  apply(g, turnToken(g), { type: 'BET', amount: 1 }, 0)
+  return g.phase === 'PLAYER_TURN' ? g : toPlay(n) // pife de mão no sorteio (raro): sorteia de novo
 }
 const JUNK = 'AH 3D 5C 7S 9H JD KC 2S 6H'
 const READY = '8H 8C 8S AS 2S 3S QD KD' // fecha com AD (ou JD)
@@ -52,51 +48,69 @@ test('batida: 9 cartas, 10 com sobra e escolha que exige backtracking', () => {
   assert.deepEqual(arrange(cs(`5H ${READY} AD`)).at(-1), c('5H'))
 })
 
-test('distribuição, ante e visão sem vazamento', () => {
+test('distribuição e visão sem vazamento', () => {
   const g = table(4)
   assert.equal(g.drawPile.length, 68)
-  assert.equal(g.pot, 8)
+  assert.equal(g.pot, 0)
   const view = JSON.stringify(viewFor(g, 'a', 0))
   assert.ok(!view.includes('token') && !view.includes('drawPile'))
   assert.deepEqual(viewFor(g, 'a', 0).hand, g.players[0].hand)
   assert.deepEqual(viewFor(g, 'intruso', 0).hand, [])
 })
 
-test('leilão: aumento reabre, um por jogador, teto e W.O.', () => {
+test('aposta: o primeiro define, todos pagam igual e o teto é o mais pobre', () => {
   const g = table(3)
-  g.players[g.dealer].matches = 8 // teto = 8 + 2 de ante
+  g.players[g.dealer].matches = 8
+  for (const p of g.players) p.hand = cs(JUNK)
   const first = turnToken(g)
-  assert.throws(() => apply(g, first, { type: 'RAISE', to: 11 }, 0))
-  assert.throws(() => apply(g, first, { type: 'RAISE', to: 3.5 }, 0))
-  apply(g, first, { type: 'RAISE', to: 5 }, 0)
-  assert.throws(() => apply(g, turnToken(g), { type: 'CHECK' }, 0))
-  apply(g, turnToken(g), { type: 'RAISE', to: 10 }, 0)
-  apply(g, turnToken(g), { type: 'CALL' }, 0)
-  assert.equal(turnToken(g), first)
-  assert.throws(() => apply(g, first, { type: 'RAISE', to: 10 }, 0))
-  apply(g, first, { type: 'CALL' }, 0)
+  for (const amount of [0, -1, 9, 3.5]) assert.throws(() => apply(g, first, { type: 'BET', amount }, 0), /BET_LIMIT/)
+  assert.throws(() => apply(g, first, { type: 'FOLD' }, 0), /AUCTION_OPEN/)
+  apply(g, first, { type: 'BET', amount: 4 }, 0)
   assert.equal(g.phase, 'PLAYER_TURN')
-  assert.equal(g.pot, 30)
-
-  const w = table(2)
-  const folder = turnToken(w)
-  apply(w, folder, { type: 'FOLD' }, 0)
-  assert.equal(w.result!.reason, 'WO')
-  assert.equal(w.players.find((p) => p.token !== folder)!.matches, 32)
+  assert.equal(g.pot, 12)
+  assert.ok(g.players.every((p) => p.bet === 4))
 })
 
-test('saldo de 1 palito entra all-in e ninguém aumenta', () => {
+test('ficar de fora: só com a regra ligada e 3 ou mais; se todos ficam, o valor volta', () => {
+  const g = table(3, true)
+  const first = turnToken(g)
+  apply(g, first, { type: 'BET', amount: 4 }, 0)
+  assert.equal(g.phase, 'AUCTION')
+  assert.throws(() => apply(g, turnToken(g), { type: 'BET', amount: 5 }, 0), /AUCTION_OPEN/)
+  apply(g, turnToken(g), { type: 'FOLD' }, 0)
+  apply(g, '', { type: 'TICK' }, g.deadline!) // tempo esgotado também fica de fora
+  assert.equal(g.result!.reason, 'WO')
+  assert.ok(g.players.every((p) => p.matches === 30))
+
+  const two = table(2, true)
+  for (const p of two.players) p.hand = cs(JUNK)
+  apply(two, '', { type: 'TICK' }, two.deadline!) // tempo esgotado aposta 1
+  assert.equal(two.phase, 'PLAYER_TURN')
+  assert.equal(two.pot, 2)
+})
+
+test('regra de ficar de fora: só quem abriu a mesa, só no lobby', () => {
+  const g = newGame('ABCDE')
+  join(g, 'a', 'A')
+  join(g, 'b', 'B')
+  assert.throws(() => apply(g, 'b', { type: 'SIT_OUT', on: true }, 0), /OWNER_ONLY/)
+  apply(g, 'a', { type: 'SIT_OUT', on: true }, 0)
+  assert.ok(viewFor(g, 'b', 0).canSitOut)
+  apply(g, 'a', { type: 'START' }, 0)
+  assert.throws(() => apply(g, 'a', { type: 'SIT_OUT', on: false }, 0), /ALREADY_STARTED/)
+  apply(g, 'a', { type: 'LEAVE' }, 0)
+  apply(g, 'b', { type: 'START' }, 0)
+  assert.ok(g.status === 'LOBBY' && g.canSitOut)
+})
+
+test('pife de mão: leva o pote depois das apostas', () => {
   const g = table(2)
-  g.players[0].matches = 1
-  g.players[1].matches = 59
-  g.pot = 0
-  g.phase = 'SETTLEMENT'
-  g.deadline = 5
-  apply(g, '', { type: 'TICK' }, 5)
-  if (g.result) return // pife de mão
-  assert.equal(g.pot, 3)
-  assert.equal(viewFor(g, turnToken(g), 5).can.raise, false)
-  assert.equal(viewFor(g, 'a', 5).can.toCall, 0)
+  g.players[0].hand = cs(JUNK)
+  g.players[1].hand = cs(`${READY} AD`)
+  assert.equal(g.phase, 'AUCTION')
+  apply(g, turnToken(g), { type: 'BET', amount: 4 }, 0)
+  assert.equal(g.result!.reason, 'PIFE_DE_MAO')
+  assert.equal(g.players[1].matches, 34)
 })
 
 test('lixo: só se fechar jogo, e a carta não volta', () => {
@@ -127,7 +141,7 @@ test('rebate: trava a compra, bate fora da vez', () => {
   assert.ok(viewFor(g, third.token, 1500).can.rebate)
   apply(g, third.token, { type: 'REBATE' }, 1500)
   assert.equal(g.result!.winnerId, third.id)
-  assert.equal(third.matches, 34)
+  assert.equal(third.matches, 32)
 })
 
 test('monte vazio recicla o lixo', () => {
@@ -154,7 +168,7 @@ test('sair e ausência: palitos vão para o pote e a partida termina', () => {
 test('simulação: partidas inteiras conservam cartas e palitos', () => {
   for (let game = 0; game < 40; game++) {
     const n = 2 + (game % 3)
-    const g = table(n)
+    const g = table(n, game % 2 === 0)
     let now = 0
     for (let i = 0; g.status !== 'GAME_OVER'; i++) {
       assert.ok(i < 100_000, 'partida travou')
@@ -166,7 +180,7 @@ test('simulação: partidas inteiras conservam cartas e palitos', () => {
       const hand = arrange(g.players.find((p) => p.token === token)?.hand ?? [])
       if (g.phase === 'SETTLEMENT' || i % 17 === 0) apply(g, '', { type: 'TICK' }, (now = g.deadline!))
       else if (g.phase === 'AUCTION')
-        apply(g, token, can.raise && i % 3 === 0 ? { type: 'RAISE', to: can.maxBet } : { type: can.toCall ? (i % 4 ? 'CALL' : 'FOLD') : 'CHECK' }, now)
+        apply(g, token, can.openBet ? { type: 'BET', amount: i % 3 ? 1 : can.maxBet } : { type: i % 4 ? 'CALL' : 'FOLD' }, now)
       else if (rebater) apply(g, rebater, { type: 'REBATE' }, now)
       else if (g.step === 'DRAW') apply(g, token, { type: 'DRAW', from: can.takeDiscard ? 'discard' : 'pile' }, now)
       else if (can.win) apply(g, token, { type: 'WIN' }, now)

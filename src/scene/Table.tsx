@@ -331,7 +331,7 @@ function Drinks() {
 function moodOf(view: View, { id, status }: PublicPlayer): Mood {
   if (view.result) return view.result.winnerId === id ? 'laugh' : 'puzzled'
   if (status === 'FOLDED') return 'puzzled'
-  if (view.event?.kind === 'RAISE' && view.event.playerId === id) return 'bluff'
+  if (view.event?.kind === 'BET' && view.event.playerId === id) return 'bluff'
   return view.turnId === id ? 'think' : 'smile'
 }
 

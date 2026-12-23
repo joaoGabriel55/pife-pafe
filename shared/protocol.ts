@@ -2,8 +2,9 @@ import type { Card } from './cards.js'
 import type { Look } from './look.js'
 
 export type Action =
-  | { type: 'START' | 'CHECK' | 'CALL' | 'FOLD' | 'WIN' | 'REBATE' | 'LEAVE' | 'TICK' }
-  | { type: 'RAISE'; to: number }
+  | { type: 'START' | 'CALL' | 'FOLD' | 'WIN' | 'REBATE' | 'LEAVE' | 'TICK' }
+  | { type: 'BET'; amount: number }
+  | { type: 'SIT_OUT'; on: boolean }
   | { type: 'DRAW'; from: 'pile' | 'discard' }
   | { type: 'DISCARD'; card: Card }
 
@@ -19,9 +20,7 @@ export type ErrorCode =
   | 'TABLE_BUSY'
   | 'NAME_REQUIRED'
   | 'SERVER'
-  | 'BET_RAISED'
-  | 'NOTHING_TO_CALL'
-  | 'ONE_RAISE'
+  | 'OWNER_ONLY'
   | 'BET_LIMIT'
   | 'AUCTION_OPEN'
   | 'AUCTION_OVER'
@@ -52,7 +51,7 @@ export interface Result {
 
 /** Último acontecimento da mesa: alimenta animações e avisos. */
 export interface GameEvent {
-  kind: 'DEAL' | 'CHECK' | 'CALL' | 'RAISE' | 'FOLD' | 'DRAW' | 'DISCARD' | 'WIN' | 'LEAVE'
+  kind: 'DEAL' | 'BET' | 'CALL' | 'FOLD' | 'DRAW' | 'DISCARD' | 'WIN' | 'LEAVE'
   playerId: string
   from?: 'pile' | 'discard'
   amount?: number
@@ -79,7 +78,10 @@ export interface View {
   /** Tempo desde o início da partida; null no lobby. */
   elapsedMs: number | null
   pot: number
-  highestBet: number
+  /** Valor da rodada; 0 enquanto ninguém definiu. */
+  stake: number
+  /** Regra da mesa: com 3 ou mais na rodada, dá para ficar de fora. */
+  canSitOut: boolean
   dealerId: string | null
   turnId: string | null
   step: 'DRAW' | 'DISCARD'
@@ -92,7 +94,7 @@ export interface View {
   players: PublicPlayer[]
   hand: Card[]
   drawn: Card | null
-  can: { toCall: number; maxBet: number; raise: boolean; takeDiscard: boolean; win: boolean; rebate: boolean }
+  can: { toCall: number; maxBet: number; openBet: boolean; takeDiscard: boolean; win: boolean; rebate: boolean }
   result: Result | null
   event: GameEvent | null
 }

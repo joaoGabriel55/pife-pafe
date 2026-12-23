@@ -88,7 +88,7 @@ h1, h2 { font-family: Shrikhand, serif; font-weight: 400; line-height: 1; text-w
 .plate, .tag { position: absolute; left: 0; top: 0; white-space: nowrap; }
 .plate {
   display: grid; justify-items: center;
-  padding: 6px 12px 8px; border-radius: 10px; background: rgb(23 52 64 / .86); overflow: hidden; text-align: center;
+  padding: 6px 12px 8px; border-radius: 10px; background: rgb(23 52 64 / .86); text-align: center;
 }
 .plate div { display: flex; align-items: center; gap: 8px; }
 .plate b { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
@@ -102,8 +102,23 @@ h1, h2 { font-family: Shrikhand, serif; font-weight: 400; line-height: 1; text-w
 .tag { padding: 1px 8px; border-radius: 6px; background: rgb(23 52 64 / .82); font-size: .88rem; }
 .tag.pot { font-weight: 700; font-size: 1rem; background: var(--lime); color: var(--wood); }
 
-.timer { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--ember); transform-origin: left; animation: drain linear forwards; }
+.timer { position: absolute; left: 8px; right: 8px; bottom: 0; height: 4px; background: var(--ember); transform-origin: left; animation: drain linear forwards; }
+.next .timer { left: 0; right: 0; }
 @keyframes drain { from { transform: scaleX(var(--from, 1)); } to { transform: scaleX(0); } }
+
+.bubble {
+  position: absolute; z-index: 3; bottom: calc(100% + 12px); left: 50%; translate: -50% 0; width: max-content; max-width: min(300px, calc(100vw - 24px));
+  padding: 8px 14px; border-radius: 16px; background: #fff; color: var(--wood); font-size: 1.1rem; font-weight: 700; line-height: 1.2;
+  white-space: normal; text-align: center; quotes: none; box-shadow: 0 4px 14px rgb(20 5 0 / .4); animation: pop .25s ease-out;
+}
+.bubble::after { content: ''; position: absolute; top: 100%; left: 50%; translate: -50% 0; border: 9px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.plate:has(.bubble) { z-index: 3; }
+/* nas laterais o balão cresce para dentro da tela */
+.slot-1 .bubble { left: auto; right: 0; translate: none; }
+.slot-1 .bubble::after { left: auto; right: 24px; translate: none; }
+.slot-3 .bubble, .slot-0 .bubble { left: 0; translate: none; }
+.slot-3 .bubble::after, .slot-0 .bubble::after { left: 24px; translate: none; }
+@keyframes pop { from { opacity: 0; scale: .6; } }
 
 .bottom { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 14px; padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 26px); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; }
@@ -195,6 +210,6 @@ h1, h2 { font-family: Shrikhand, serif; font-weight: 400; line-height: 1; text-w
   .melds img { width: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shout, .card { animation: none; transition: none; }
+  .shout, .card, .bubble { animation: none; transition: none; }
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

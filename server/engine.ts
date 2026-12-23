@@ -5,7 +5,8 @@ import type { Action, ErrorCode, GameEvent, PlayerStatus, Result, View, WinReaso
 
 export const MAX_PLAYERS = 4
 const INITIAL_MATCHES = 30
-const MIN_BET = 2
+const MIN_BET = 1
+const SIT_OUT_MIN_PLAYERS = 3
 const AUCTION_MS = 15_000
 const TURN_MS = 20_000
 const REBATE_MS = 5_000
@@ -30,7 +31,6 @@ export interface Player {
   status: PlayerStatus
   hand: Card[]
   acted: boolean
-  raised: boolean
   missed: number
   gone: boolean
 }
@@ -44,7 +44,8 @@ export interface Game {
   /** Início da partida: marca a hora do dia na cena. */
   startedAt: number | null
   pot: number
-  highestBet: number
+  stake: number
+  canSitOut: boolean
   dealer: number
   turn: number | null
   step: View['step']
@@ -60,7 +61,7 @@ export interface Game {
 }
 
 export const newGame = (code: string): Game => ({
-  v: 0, code, status: 'LOBBY', phase: 'AUCTION', round: 0, startedAt: null, pot: 0, highestBet: 0, dealer: 0, turn: null,
+  v: 0, code, status: 'LOBBY', phase: 'AUCTION', round: 0, startedAt: null, pot: 0, stake: 0, canSitOut: false, dealer: 0, turn: null,
   step: 'DRAW', deadline: null, holdUntil: 0, drawPile: [], discardPile: [], discarder: null, drawn: null,
   players: [], result: null, event: null,
 })
@@ -75,9 +76,9 @@ function shuffle(cards: Card[]) {
 
 const active = (g: Game) => g.players.filter((p) => p.status === 'ACTIVE')
 const alive = (g: Game) => g.players.filter((p) => p.status !== 'ELIMINATED')
-const toCall = (g: Game, p: Player) => Math.min(g.highestBet - p.bet, p.matches)
-/** Teto: o total que o jogador ativo mais pobre consegue colocar na rodada. */
-const maxBet = (g: Game) => Math.min(...active(g).map((p) => p.matches + p.bet))
+const toCall = (g: Game, p: Player) => Math.min(g.stake - p.bet, p.matches)
+/** Teto: o que o jogador ativo mais pobre consegue pagar. */
+const maxBet = (g: Game) => Math.min(...active(g).map((p) => p.matches))
 
 function nextSeat(g: Game, from: number, ok: (p: Player) => boolean): number | null {
   for (let i = 1; i <= g.players.length; i++) {
@@ -114,7 +115,7 @@ export function join(g: Game, token: string, name: string, rawLook?: unknown): b
   if (g.status !== 'LOBBY' || g.players.length >= MAX_PLAYERS) return false
   g.players.push({
     id: randomBytes(4).toString('hex'), token, name, look, matches: INITIAL_MATCHES, bet: 0, status: 'ACTIVE',
-    hand: [], acted: false, raised: false, missed: 0, gone: false,
+    hand: [], acted: false, missed: 0, gone: false,
   })
   return true
 }
@@ -122,24 +123,15 @@ export function join(g: Game, token: string, name: string, rawLook?: unknown): b
 function startRound(g: Game, now: number) {
   g.round++
   g.phase = 'AUCTION'
-  g.highestBet = MIN_BET
+  g.stake = 0
   g.result = null
   g.drawn = null
   g.discardPile = []
   g.discarder = null
   g.holdUntil = 0
   g.drawPile = shuffle(Array.from({ length: 104 }, (_, i) => i))
-  for (const p of alive(g)) {
-    Object.assign(p, { status: 'ACTIVE', bet: 0, acted: false, raised: false, hand: g.drawPile.splice(-9) })
-    pay(g, p, MIN_BET)
-  }
+  for (const p of alive(g)) Object.assign(p, { status: 'ACTIVE', bet: 0, acted: false, hand: g.drawPile.splice(-9) })
   g.event = { kind: 'DEAL', playerId: g.players[g.dealer].id }
-
-  for (let i = 1; i <= g.players.length; i++) {
-    const p = g.players[(g.dealer + i) % g.players.length]
-    const win = p.status === 'ACTIVE' && findWin(p.hand)
-    if (win) return settle(g, p, 'PIFE_DE_MAO', win.melds, now)
-  }
   g.turn = nextSeat(g, g.dealer, (p) => p.status === 'ACTIVE')
   g.deadline = now + AUCTION_MS + DEAL_MS
 }
@@ -153,7 +145,7 @@ function settle(g: Game, winner: Player, reason: WinReason, melds: Card[][], now
   g.holdUntil = 0
   g.phase = 'SETTLEMENT'
   for (const p of g.players) if (p.matches === 0) p.status = 'ELIMINATED'
-  if (reason !== 'PIFE_DE_MAO') g.event = { kind: 'WIN', playerId: winner.id }
+  g.event = { kind: 'WIN', playerId: winner.id }
   finishOrWait(g, now)
 }
 
@@ -180,6 +172,9 @@ function beginTurn(g: Game, seat: number, now: number) {
 function advanceAuction(g: Game, now: number) {
   const next = nextSeat(g, g.turn!, (p) => p.status === 'ACTIVE' && !p.acted)
   if (next === null) {
+    // Pife de mão só conta depois das apostas, para haver pote.
+    const lucky = nextSeat(g, g.dealer, (p) => p.status === 'ACTIVE' && !!findWin(p.hand))
+    if (lucky !== null) return settle(g, g.players[lucky], 'PIFE_DE_MAO', findWin(g.players[lucky].hand)!.melds, now)
     g.phase = 'PLAYER_TURN'
     return beginTurn(g, nextSeat(g, g.dealer, (p) => p.status === 'ACTIVE')!, now)
   }
@@ -249,7 +244,7 @@ function tick(g: Game, now: number): boolean {
   }
   const p = g.players[g.turn!]
   if (++p.missed >= MAX_MISSED) forfeit(g, p, now)
-  else if (g.phase === 'AUCTION') bet(g, p, { type: toCall(g, p) === 0 ? 'CHECK' : 'FOLD' }, now)
+  else if (g.phase === 'AUCTION') bet(g, p, g.stake ? { type: 'FOLD' } : { type: 'BET', amount: MIN_BET }, now)
   else {
     if (g.step === 'DRAW') draw(g, p, 'pile', now)
     const { card, from } = g.drawn!
@@ -258,33 +253,23 @@ function tick(g: Game, now: number): boolean {
   return true
 }
 
+/** O primeiro define o valor da rodada; os outros pagam o mesmo ou, se a mesa permitir, ficam de fora. */
 function bet(g: Game, p: Player, action: Action, now: number) {
-  const owed = toCall(g, p)
-  switch (action.type) {
-    case 'CHECK':
-      if (owed > 0) throw new GameError('BET_RAISED')
-      break
-    case 'CALL':
-      if (owed === 0) throw new GameError('NOTHING_TO_CALL')
-      pay(g, p, owed)
-      break
-    case 'RAISE':
-      if (p.raised) throw new GameError('ONE_RAISE')
-      if (!Number.isInteger(action.to) || action.to <= g.highestBet || action.to > maxBet(g))
-        throw new GameError('BET_LIMIT')
-      pay(g, p, action.to - p.bet)
-      g.highestBet = action.to
-      p.raised = true
-      for (const q of active(g)) q.acted = false
-      break
-    case 'FOLD':
-      p.status = 'FOLDED'
-      break
-    default:
-      throw new GameError('AUCTION_OPEN')
-  }
+  if (g.stake === 0) {
+    if (action.type !== 'BET') throw new GameError('AUCTION_OPEN')
+    if (!Number.isInteger(action.amount) || action.amount < MIN_BET || action.amount > maxBet(g)) throw new GameError('BET_LIMIT')
+    g.stake = action.amount
+    pay(g, p, g.stake)
+    if (!g.canSitOut || active(g).length < SIT_OUT_MIN_PLAYERS)
+      for (const q of active(g)) {
+        pay(g, q, toCall(g, q))
+        q.acted = true
+      }
+  } else if (action.type === 'CALL') pay(g, p, toCall(g, p))
+  else if (action.type === 'FOLD') p.status = 'FOLDED'
+  else throw new GameError('AUCTION_OPEN')
   p.acted = true
-  g.event = { kind: action.type, playerId: p.id, amount: g.highestBet }
+  g.event = { kind: action.type, playerId: p.id, amount: g.stake }
   if (action.type === 'FOLD' && dropHand(g, p, now)) return
   advanceAuction(g, now)
 }
@@ -306,13 +291,20 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
     return true
   }
 
+  if (action.type === 'SIT_OUT') {
+    if (g.status !== 'LOBBY') throw new GameError('ALREADY_STARTED')
+    if (g.players[0] !== p) throw new GameError('OWNER_ONLY') // quem abriu a mesa; se sair, o seguinte
+    g.canSitOut = action.on === true
+    return true
+  }
+
   if (action.type === 'START') {
     if (g.status === 'IN_PROGRESS') throw new GameError('ALREADY_STARTED')
     if (g.status === 'GAME_OVER') {
       const seated = g.players
         .filter((q) => !q.gone)
         .map((q) => ({ ...q, matches: INITIAL_MATCHES, bet: 0, status: 'ACTIVE' as const, hand: [], missed: 0 }))
-      Object.assign(g, newGame(g.code), { v: g.v, players: seated })
+      Object.assign(g, newGame(g.code), { v: g.v, players: seated, canSitOut: g.canSitOut })
       return true
     }
     if (g.players.length < 2) throw new GameError('NEED_PLAYERS')
@@ -399,7 +391,7 @@ export function viewFor(g: Game, token: string, now: number): View {
   return {
     v: g.v, code: g.code, you: me?.id ?? null, status: g.status, phase: g.phase, round: g.round, pot: g.pot,
     elapsedMs: g.startedAt ? now - g.startedAt : null,
-    highestBet: g.highestBet, step: g.step,
+    stake: g.stake, canSitOut: g.canSitOut, step: g.step,
     dealerId: g.status === 'LOBBY' ? null : (g.players[g.dealer]?.id ?? null),
     turnId: g.turn === null ? null : g.players[g.turn].id,
     remainingMs: g.deadline === null ? null : Math.max(0, g.deadline - now),
@@ -413,7 +405,7 @@ export function viewFor(g: Game, token: string, now: number): View {
     can: {
       toCall: me ? Math.max(0, toCall(g, me)) : 0,
       maxBet: cap,
-      raise: playing && g.phase === 'AUCTION' && myTurn && !me!.raised && cap > g.highestBet,
+      openBet: playing && g.phase === 'AUCTION' && myTurn && g.stake === 0,
       takeDiscard: drawing && myTurn && top !== null && fitsHand(top, me!.hand),
       win: playing && g.phase === 'PLAYER_TURN' && g.step === 'DISCARD' && myTurn && !!findWin(me!.hand),
       rebate: drawing && !!me && canRebate(g, me),

@@ -7,6 +7,7 @@ import { cardUrl } from './cardArt'
 import { Dresser } from './Dresser'
 import { Hand } from './Hand'
 import { LOCALE_NAMES, type Locale, setLocale, t, useLocale } from './i18n'
+import { type Reaction, useReaction } from './reactions'
 import { seating } from './seats'
 import { invitedTo, savedName, useDayCycle, useGame } from './useGame'
 
@@ -201,6 +202,15 @@ function Lobby({ view, act, sit, dress, dayCycle, toggleDay }: { view: View; act
         <input type="checkbox" checked={dayCycle} onChange={toggleDay} />
         {t.dayOption}
       </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={view.canSitOut}
+          disabled={!view.you || view.players[0]?.id !== view.you}
+          onChange={(e) => act({ type: 'SIT_OUT', on: e.target.checked })}
+        />
+        {t.sitOutOption}
+      </label>
       <p>{t.shareHint(view.code)}</p>
     </main>
   )
@@ -224,6 +234,7 @@ function Board({ view, act, canDraw, held }: { view: View; act: Act; canDraw: bo
   const selected = picked !== null && view.hand.includes(picked) ? picked : null
   const me = view.players.find((p) => p.id === view.you)
   const over = view.phase === 'SETTLEMENT' || view.status === 'GAME_OVER'
+  const reaction = useReaction(view)
 
   return (
     <main className="board">
@@ -245,6 +256,7 @@ function Board({ view, act, canDraw, held }: { view: View; act: Act; canDraw: bo
             {player.status === 'ELIMINATED' && <em>{t.out}</em>}
             {player.status === 'ACTIVE' && said && <em key={view.v}>{said}</em>}
             {view.turnId === player.id && <Timer view={view} />}
+            {reaction?.playerId === player.id && (slot !== 0 || over) && <Bubble reaction={reaction} />}
           </section>
         )
       })}
@@ -264,6 +276,7 @@ function Board({ view, act, canDraw, held }: { view: View; act: Act; canDraw: bo
         <Settlement view={view} act={act} />
       ) : (
         <div className="bottom">
+          {reaction && reaction.playerId === view.you && <Bubble reaction={reaction} />}
           <div className="actions" aria-live="polite">
             <Actions view={view} act={act} canDraw={canDraw} held={held} selected={selected} status={me?.status} />
           </div>
@@ -272,6 +285,12 @@ function Board({ view, act, canDraw, held }: { view: View; act: Act; canDraw: bo
       )}
     </main>
   )
+}
+
+function Bubble({ reaction: { mood, v } }: { reaction: Reaction }) {
+  const lines = t.reactions[mood]
+  // a versão da mesa escolhe a frase, para todos lerem a mesma
+  return <q key={v} className="bubble">{lines[v % lines.length]}</q>
 }
 
 interface ActionsProps {
@@ -339,34 +358,35 @@ function Actions({ view, act, canDraw, held, selected, status }: ActionsProps) {
 }
 
 function Auction({ view, act }: { view: View; act: Act }) {
-  const { can, highestBet } = view
-  const [wanted, setWanted] = useState(0)
-  const to = Math.min(can.maxBet, Math.max(highestBet + 1, wanted))
+  const { can, stake } = view
+  const [wanted, setWanted] = useState(1)
+  const amount = Math.min(can.maxBet, wanted)
+  if (!can.openBet)
+    return (
+      <>
+        <p>{t.bet(stake)}</p>
+        <button type="button" onClick={() => act({ type: 'FOLD' })}>
+          {t.fold}
+        </button>
+        <button type="button" className="primary" onClick={() => act({ type: 'CALL' })}>
+          {t.call(can.toCall)}
+        </button>
+      </>
+    )
   return (
     <>
-      <p>
-        {t.bet(highestBet)}
-        {can.toCall > 0 && t.missing(can.toCall)}
-      </p>
-      <button type="button" onClick={() => act({ type: 'FOLD' })}>
-        {t.fold}
-      </button>
-      <button type="button" className="primary" onClick={() => act({ type: can.toCall ? 'CALL' : 'CHECK' })}>
-        {can.toCall ? t.call(can.toCall) : t.check}
-      </button>
-      {can.raise && (
-        <span className="raise">
-          <button type="button" aria-label={t.less} disabled={to <= highestBet + 1} onClick={() => setWanted(to - 1)}>
-            −
-          </button>
-          <button type="button" onClick={() => act({ type: 'RAISE', to })}>
-            {t.raise(to)}
-          </button>
-          <button type="button" aria-label={t.more} disabled={to >= can.maxBet} onClick={() => setWanted(to + 1)}>
-            +
-          </button>
-        </span>
-      )}
+      <p>{t.setBet}</p>
+      <span className="raise">
+        <button type="button" aria-label={t.less} disabled={amount <= 1} onClick={() => setWanted(amount - 1)}>
+          −
+        </button>
+        <button type="button" className="primary" onClick={() => act({ type: 'BET', amount })}>
+          {t.place(amount)}
+        </button>
+        <button type="button" aria-label={t.more} disabled={amount >= can.maxBet} onClick={() => setWanted(amount + 1)}>
+          +
+        </button>
+      </span>
     </>
   )
 }
