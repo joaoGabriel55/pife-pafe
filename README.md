@@ -41,6 +41,8 @@ To play against yourself, open `?p=1`, `?p=2`… in separate tabs: each `p` is a
 `REDIS_URL` (or `KV_URL`) is required in production, because function instances do not share memory.
 Without it, only the local setup works (state is kept in memory).
 
+Once the GitHub repository is connected (`vercel git connect`), every push to `main` deploys to production.
+
 ## Where things are
 
 - `shared/cards.ts`: cards, melds and win checking
