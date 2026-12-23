@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { type Card, RANKS, rankOf, suitOf } from '../shared/cards'
 import type { LookKey } from '../shared/look'
 import type { ErrorCode, WinReason } from '../shared/protocol'
+import type { Mood } from './reactions'
 
 const some = (one: string, many: string) => (n: number) => `${n} ${n === 1 ? one : many}`
 const card = (of: string, suits: string[]) => (c: Card) => `${RANKS[rankOf(c)]} ${of} ${suits[suitOf(c)]}` // copas, ouros, paus, espadas
@@ -29,6 +30,7 @@ const pt = {
   dayOn: 'Passagem do dia ligada',
   dayOff: 'Sempre pôr do sol',
   dayOption: 'Passagem do dia, do meio-dia à madrugada',
+  sitOutOption: 'Permitir ficar de fora da rodada (3 ou mais jogadores)',
   leave: 'Sair',
   leaveConfirm: 'Sair e perder os palitos?',
 
@@ -42,10 +44,10 @@ const pt = {
   shareHint: (code: string) => `Passe o código, ou toque em “Mesa ${code}” no topo para copiar o link.`,
 
   dealer: 'Carteador',
-  folded: 'Correu',
+  folded: 'Não joga',
   out: 'Fora',
   event: {
-    CHECK: () => 'Mantém', CALL: (n) => `Cobre ${n}`, RAISE: (n) => `Sobe para ${n}`, FOLD: () => 'Corre',
+    BET: (n) => `Apostou ${n}`, CALL: () => 'Joga', FOLD: () => 'Fica de fora',
     DRAW: () => 'Comprou', DISCARD: () => 'Descartou', LEAVE: () => 'Saiu',
   } as Record<string, (n?: number) => string>,
   pot: 'Pote',
@@ -54,7 +56,7 @@ const pt = {
 
   rebateReady: 'O descarte fecha a sua mão.',
   rebate: 'Rebate!',
-  youFolded: 'Você correu desta mão.',
+  youFolded: 'Você ficou de fora desta rodada.',
   watching: 'Você está assistindo.',
   deciding: (name: string) => `${name} decide a aposta.`,
   turnOf: (name: string) => `Vez de ${name}.`,
@@ -67,12 +69,11 @@ const pt = {
   chooseDiscard: 'Escolha uma carta para descartar.',
   discard: 'Descartar',
 
-  bet: (n: number) => `Aposta em ${n}`,
-  missing: (n: number) => `, faltam ${n}`,
-  fold: 'Correr',
-  call: (n: number) => `Cobrir ${n}`,
-  check: 'Manter',
-  raise: (n: number) => `Subir para ${n}`,
+  bet: (n: number) => `Aposta da rodada: ${n}`,
+  setBet: 'Quanto vale esta rodada?',
+  place: (n: number) => `Apostar ${n}`,
+  fold: 'Não jogar',
+  call: (n: number) => `Jogar por ${n}`,
   less: 'Menos um palito',
   more: 'Mais um palito',
 
@@ -84,6 +85,9 @@ const pt = {
   collected: (sticks: string) => `Recolheu ${sticks}.`,
   newGame: 'Nova partida',
   nextRound: 'Próxima rodada',
+
+  /** Falas dos balões, por momento do jogo. */
+  reactions: { good: ['Nasceu pro jogo!'], bad: ['Ai enfiou o dedo no C* da morte'], hype: ['Ê Boi!!!', 'Vamo baiacu!!'] } as Record<Mood, string[]>,
 
   yourHand: 'Sua mão',
   inMeld: 'em jogo',
@@ -111,12 +115,10 @@ const pt = {
     TABLE_BUSY: 'A mesa está ocupada. Tente de novo.',
     NAME_REQUIRED: 'Escolha um nome.',
     SERVER: 'Erro no servidor. Tente de novo.',
-    BET_RAISED: 'A aposta subiu: cubra ou corra.',
-    NOTHING_TO_CALL: 'Não há nada para cobrir.',
-    ONE_RAISE: 'Só pode aumentar uma vez por leilão.',
+    OWNER_ONLY: 'Só quem abriu a mesa muda essa regra.',
     BET_LIMIT: 'Valor de aposta fora do limite da mesa.',
-    AUCTION_OPEN: 'O leilão ainda está aberto.',
-    AUCTION_OVER: 'O leilão já terminou.',
+    AUCTION_OPEN: 'As apostas ainda estão abertas.',
+    AUCTION_OVER: 'As apostas já terminaram.',
     WATCHING: 'Você está assistindo a esta mesa.',
     ALREADY_STARTED: 'A partida já começou.',
     NEED_PLAYERS: 'Precisa de pelo menos 2 jogadores.',
@@ -157,6 +159,7 @@ const en: typeof pt = {
   dayOn: 'Time of day is moving',
   dayOff: 'Always sunset',
   dayOption: 'Time passes, from noon to the small hours',
+  sitOutOption: 'Allow sitting out a round (3 or more players)',
   leave: 'Leave',
   leaveConfirm: 'Leave and lose your sticks?',
 
@@ -170,10 +173,10 @@ const en: typeof pt = {
   shareHint: (code) => `Share the code, or tap “Table ${code}” at the top to copy the link.`,
 
   dealer: 'Dealer',
-  folded: 'Folded',
+  folded: 'Sitting out',
   out: 'Out',
   event: {
-    CHECK: () => 'Checks', CALL: (n) => `Calls ${n}`, RAISE: (n) => `Raises to ${n}`, FOLD: () => 'Folds',
+    BET: (n) => `Bets ${n}`, CALL: () => 'Plays', FOLD: () => 'Sits out',
     DRAW: () => 'Drew', DISCARD: () => 'Discarded', LEAVE: () => 'Left',
   },
   pot: 'Pot',
@@ -182,7 +185,7 @@ const en: typeof pt = {
 
   rebateReady: 'That discard completes your hand.',
   rebate: 'Snatch it!',
-  youFolded: 'You folded this hand.',
+  youFolded: 'You are sitting out this round.',
   watching: 'You are watching.',
   deciding: (name) => `${name} is deciding the bet.`,
   turnOf: (name) => `${name}’s turn.`,
@@ -195,12 +198,11 @@ const en: typeof pt = {
   chooseDiscard: 'Choose a card to discard.',
   discard: 'Discard',
 
-  bet: (n) => `Bet is ${n}`,
-  missing: (n) => `, ${n} to call`,
-  fold: 'Fold',
-  call: (n) => `Call ${n}`,
-  check: 'Check',
-  raise: (n) => `Raise to ${n}`,
+  bet: (n) => `This round: ${n}`,
+  setBet: 'How much is this round worth?',
+  place: (n) => `Bet ${n}`,
+  fold: 'Sit out',
+  call: (n) => `Play for ${n}`,
   less: 'One matchstick less',
   more: 'One matchstick more',
 
@@ -210,6 +212,8 @@ const en: typeof pt = {
   collected: (sticks) => `Collected ${sticks}.`,
   newGame: 'New game',
   nextRound: 'Next round',
+
+  reactions: { good: ['Born to play!'], bad: ['Who cursed this deal?!'], hype: ['Giddy up!!!', 'Let’s gooo!!'] },
 
   yourHand: 'Your hand',
   inMeld: 'in a meld',
@@ -236,12 +240,10 @@ const en: typeof pt = {
     TABLE_BUSY: 'The table is busy. Try again.',
     NAME_REQUIRED: 'Choose a name.',
     SERVER: 'Server error. Try again.',
-    BET_RAISED: 'The bet went up: call or fold.',
-    NOTHING_TO_CALL: 'There is nothing to call.',
-    ONE_RAISE: 'You can only raise once per auction.',
+    OWNER_ONLY: 'Only the table owner can change that rule.',
     BET_LIMIT: 'That bet is outside the table limit.',
-    AUCTION_OPEN: 'The auction is still open.',
-    AUCTION_OVER: 'The auction is over.',
+    AUCTION_OPEN: 'Betting is still open.',
+    AUCTION_OVER: 'Betting is over.',
     WATCHING: 'You are watching this table.',
     ALREADY_STARTED: 'The game has already started.',
     NEED_PLAYERS: 'You need at least 2 players.',
@@ -282,6 +284,7 @@ const es: typeof pt = {
   dayOn: 'Paso del día activado',
   dayOff: 'Siempre atardecer',
   dayOption: 'Paso del día, del mediodía a la madrugada',
+  sitOutOption: 'Permitir no jugar una ronda (3 o más jugadores)',
   leave: 'Salir',
   leaveConfirm: '¿Salir y perder tus fósforos?',
 
@@ -295,10 +298,10 @@ const es: typeof pt = {
   shareHint: (code) => `Comparte el código, o toca “Mesa ${code}” arriba para copiar el enlace.`,
 
   dealer: 'Repartidor',
-  folded: 'Se retiró',
+  folded: 'No juega',
   out: 'Fuera',
   event: {
-    CHECK: () => 'Pasa', CALL: (n) => `Iguala ${n}`, RAISE: (n) => `Sube a ${n}`, FOLD: () => 'Se retira',
+    BET: (n) => `Apuesta ${n}`, CALL: () => 'Juega', FOLD: () => 'No juega',
     DRAW: () => 'Robó', DISCARD: () => 'Descartó', LEAVE: () => 'Salió',
   },
   pot: 'Pozo',
@@ -307,7 +310,7 @@ const es: typeof pt = {
 
   rebateReady: 'Ese descarte completa tu mano.',
   rebate: '¡Me la llevo!',
-  youFolded: 'Te retiraste de esta mano.',
+  youFolded: 'No juegas esta ronda.',
   watching: 'Estás mirando.',
   deciding: (name) => `${name} decide la apuesta.`,
   turnOf: (name) => `Turno de ${name}.`,
@@ -320,12 +323,11 @@ const es: typeof pt = {
   chooseDiscard: 'Elige una carta para descartar.',
   discard: 'Descartar',
 
-  bet: (n) => `Apuesta en ${n}`,
-  missing: (n) => `, faltan ${n}`,
-  fold: 'Retirarse',
-  call: (n) => `Igualar ${n}`,
-  check: 'Pasar',
-  raise: (n) => `Subir a ${n}`,
+  bet: (n) => `Apuesta de la ronda: ${n}`,
+  setBet: '¿Cuánto vale esta ronda?',
+  place: (n) => `Apostar ${n}`,
+  fold: 'No jugar',
+  call: (n) => `Jugar por ${n}`,
   less: 'Un fósforo menos',
   more: 'Un fósforo más',
 
@@ -335,6 +337,8 @@ const es: typeof pt = {
   collected: (sticks) => `Recogió ${sticks}.`,
   newGame: 'Nueva partida',
   nextRound: 'Próxima ronda',
+
+  reactions: { good: ['¡Nació para jugar!'], bad: ['¿Quién me echó mal de ojo?'], hype: ['¡Arre, toro!!!', '¡Vamos, vamos!!'] },
 
   yourHand: 'Tu mano',
   inMeld: 'en juego',
@@ -361,12 +365,10 @@ const es: typeof pt = {
     TABLE_BUSY: 'La mesa está ocupada. Inténtalo de nuevo.',
     NAME_REQUIRED: 'Elige un nombre.',
     SERVER: 'Error del servidor. Inténtalo de nuevo.',
-    BET_RAISED: 'La apuesta subió: iguala o retírate.',
-    NOTHING_TO_CALL: 'No hay nada que igualar.',
-    ONE_RAISE: 'Solo puedes subir una vez por subasta.',
+    OWNER_ONLY: 'Solo quien abrió la mesa cambia esa regla.',
     BET_LIMIT: 'Esa apuesta está fuera del límite de la mesa.',
-    AUCTION_OPEN: 'La subasta sigue abierta.',
-    AUCTION_OVER: 'La subasta ya terminó.',
+    AUCTION_OPEN: 'Las apuestas siguen abiertas.',
+    AUCTION_OVER: 'Las apuestas ya terminaron.',
     WATCHING: 'Estás mirando esta mesa.',
     ALREADY_STARTED: 'La partida ya empezó.',
     NEED_PLAYERS: 'Se necesitan al menos 2 jugadores.',
