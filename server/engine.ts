@@ -1,0 +1,401 @@
+import { randomBytes, randomInt } from 'node:crypto'
+import { type Card, findWin, fitsHand } from '../shared/cards.js'
+import { cleanLook, LOOK_KEYS, type Look } from '../shared/look.js'
+import type { Action, GameEvent, PlayerStatus, Result, View, WinReason } from '../shared/protocol.js'
+
+export const MAX_PLAYERS = 4
+const INITIAL_MATCHES = 30
+const MIN_BET = 2
+const AUCTION_MS = 15_000
+const TURN_MS = 20_000
+const REBATE_MS = 5_000
+const SETTLEMENT_MS = 10_000
+const DEAL_MS = 2_000
+const MAX_MISSED = 3
+
+export class GameError extends Error {}
+
+export interface Player {
+  id: string
+  token: string // segredo do cliente: nunca sai do servidor
+  name: string
+  look: Look
+  matches: number
+  bet: number
+  status: PlayerStatus
+  hand: Card[]
+  acted: boolean
+  raised: boolean
+  missed: number
+  gone: boolean
+}
+
+export interface Game {
+  v: number
+  code: string
+  status: View['status']
+  phase: View['phase']
+  round: number
+  /** Início da partida: marca a hora do dia na cena. */
+  startedAt: number | null
+  pot: number
+  highestBet: number
+  dealer: number
+  turn: number | null
+  step: View['step']
+  deadline: number | null
+  holdUntil: number
+  drawPile: Card[]
+  discardPile: Card[]
+  discarder: number | null
+  drawn: { card: Card; from: 'pile' | 'discard' } | null
+  players: Player[] // a ordem é a dos assentos; +1 = jogador à direita (anti-horário)
+  result: Result | null
+  event: GameEvent | null
+}
+
+export const newGame = (code: string): Game => ({
+  v: 0, code, status: 'LOBBY', phase: 'AUCTION', round: 0, startedAt: null, pot: 0, highestBet: 0, dealer: 0, turn: null,
+  step: 'DRAW', deadline: null, holdUntil: 0, drawPile: [], discardPile: [], discarder: null, drawn: null,
+  players: [], result: null, event: null,
+})
+
+function shuffle(cards: Card[]) {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1)
+    ;[cards[i], cards[j]] = [cards[j], cards[i]]
+  }
+  return cards
+}
+
+const active = (g: Game) => g.players.filter((p) => p.status === 'ACTIVE')
+const alive = (g: Game) => g.players.filter((p) => p.status !== 'ELIMINATED')
+const toCall = (g: Game, p: Player) => Math.min(g.highestBet - p.bet, p.matches)
+/** Teto: o total que o jogador ativo mais pobre consegue colocar na rodada. */
+const maxBet = (g: Game) => Math.min(...active(g).map((p) => p.matches + p.bet))
+
+function nextSeat(g: Game, from: number, ok: (p: Player) => boolean): number | null {
+  for (let i = 1; i <= g.players.length; i++) {
+    const seat = (from + i) % g.players.length
+    if (ok(g.players[seat])) return seat
+  }
+  return null
+}
+
+function pay(g: Game, p: Player, amount: number) {
+  const n = Math.min(amount, p.matches)
+  p.matches -= n
+  p.bet += n
+  g.pot += n
+}
+
+/** Senta o jogador; quem não couber (ou chegar no meio) assiste. Devolve true se mudou algo. */
+export function join(g: Game, token: string, name: string, rawLook?: unknown): boolean {
+  const look = cleanLook(rawLook)
+  const known = g.players.find((p) => p.token === token)
+  if (known) {
+    if (g.status === 'IN_PROGRESS') return false
+    // o visual só muda no lobby; depois disso, entrar de novo é só reconexão
+    const restyled = g.status === 'LOBBY' && LOOK_KEYS.some((k) => known.look[k] !== look[k])
+    if (!known.gone && !restyled) return false
+    known.gone = false
+    if (restyled) known.look = look
+    return true
+  }
+  if (g.status !== 'LOBBY' || g.players.length >= MAX_PLAYERS) return false
+  g.players.push({
+    id: randomBytes(4).toString('hex'), token, name, look, matches: INITIAL_MATCHES, bet: 0, status: 'ACTIVE',
+    hand: [], acted: false, raised: false, missed: 0, gone: false,
+  })
+  return true
+}
+
+function startRound(g: Game, now: number) {
+  g.round++
+  g.phase = 'AUCTION'
+  g.highestBet = MIN_BET
+  g.result = null
+  g.drawn = null
+  g.discardPile = []
+  g.discarder = null
+  g.holdUntil = 0
+  g.drawPile = shuffle(Array.from({ length: 104 }, (_, i) => i))
+  for (const p of alive(g)) {
+    Object.assign(p, { status: 'ACTIVE', bet: 0, acted: false, raised: false, hand: g.drawPile.splice(-9) })
+    pay(g, p, MIN_BET)
+  }
+  g.event = { kind: 'DEAL', playerId: g.players[g.dealer].id }
+
+  for (let i = 1; i <= g.players.length; i++) {
+    const p = g.players[(g.dealer + i) % g.players.length]
+    const win = p.status === 'ACTIVE' && findWin(p.hand)
+    if (win) return settle(g, p, 'PIFE_DE_MAO', win.melds, now)
+  }
+  g.turn = nextSeat(g, g.dealer, (p) => p.status === 'ACTIVE')
+  g.deadline = now + AUCTION_MS + DEAL_MS
+}
+
+function settle(g: Game, winner: Player, reason: WinReason, melds: Card[][], now: number) {
+  g.result = { winnerId: winner.id, reason, amount: g.pot, melds }
+  winner.matches += g.pot
+  g.pot = 0
+  g.turn = null
+  g.drawn = null
+  g.holdUntil = 0
+  g.phase = 'SETTLEMENT'
+  for (const p of g.players) if (p.matches === 0) p.status = 'ELIMINATED'
+  if (reason !== 'PIFE_DE_MAO') g.event = { kind: 'WIN', playerId: winner.id }
+  finishOrWait(g, now)
+}
+
+function finishOrWait(g: Game, now: number) {
+  const left = alive(g)
+  if (left.length > 1) {
+    g.deadline = now + SETTLEMENT_MS
+    return
+  }
+  left[0].matches += g.pot // palitos de quem saiu durante o acerto
+  g.pot = 0
+  g.status = 'GAME_OVER'
+  g.deadline = null
+}
+
+function beginTurn(g: Game, seat: number, now: number) {
+  g.turn = seat
+  g.step = 'DRAW'
+  g.drawn = null
+  g.deadline = Math.max(now, g.holdUntil) + TURN_MS
+}
+
+/** Passa a vez no leilão, ou encerra o leilão. */
+function advanceAuction(g: Game, now: number) {
+  const next = nextSeat(g, g.turn!, (p) => p.status === 'ACTIVE' && !p.acted)
+  if (next === null) {
+    g.phase = 'PLAYER_TURN'
+    return beginTurn(g, nextSeat(g, g.dealer, (p) => p.status === 'ACTIVE')!, now)
+  }
+  g.turn = next
+  g.deadline = now + AUCTION_MS
+}
+
+/** Tira o jogador da mão. Devolve true se isso encerrou a rodada. */
+function dropHand(g: Game, p: Player, now: number): boolean {
+  g.drawPile = shuffle([...g.drawPile, ...p.hand])
+  p.hand = []
+  const left = active(g)
+  if (left.length > 1) return false
+  settle(g, left[0], 'WO', [], now)
+  return true
+}
+
+function draw(g: Game, p: Player, from: 'pile' | 'discard', now: number) {
+  const card = (from === 'pile' ? g.drawPile : g.discardPile).pop()!
+  p.hand.push(card)
+  g.drawn = { card, from }
+  g.step = 'DISCARD'
+  g.deadline = now + TURN_MS
+  g.event = { kind: 'DRAW', playerId: p.id, from }
+}
+
+function discard(g: Game, p: Player, card: Card, now: number) {
+  p.hand = p.hand.filter((c) => c !== card)
+  g.discardPile.push(card)
+  g.discarder = g.turn
+  g.event = { kind: 'DISCARD', playerId: p.id }
+  if (g.drawPile.length === 0) g.drawPile = shuffle(g.discardPile.splice(0, g.discardPile.length - 1))
+  const next = nextSeat(g, g.turn!, (q) => q.status === 'ACTIVE')!
+  // Só trava a compra se alguém fora da vez puder mesmo bater com esta carta.
+  const contested = g.players.some((q, seat) => seat !== next && canRebate(g, q))
+  g.holdUntil = contested ? now + REBATE_MS : 0
+  beginTurn(g, next, now)
+}
+
+function canRebate(g: Game, p: Player) {
+  const card = g.discardPile.at(-1)
+  const seat = g.players.indexOf(p)
+  return card !== undefined && p.status === 'ACTIVE' && seat !== g.discarder && !!findWin([...p.hand, card], card)
+}
+
+function forfeit(g: Game, p: Player, now: number) {
+  const wasActive = p.status === 'ACTIVE'
+  const wasTurn = g.turn !== null && g.players[g.turn] === p
+  g.pot += p.matches
+  Object.assign(p, { matches: 0, status: 'ELIMINATED', gone: true })
+  g.event = { kind: 'LEAVE', playerId: p.id }
+  if (g.phase === 'SETTLEMENT') {
+    if (alive(g).length === 1) finishOrWait(g, now)
+    return
+  }
+  if (!wasActive || dropHand(g, p, now) || !wasTurn) return
+  if (g.phase === 'AUCTION') advanceAuction(g, now)
+  else beginTurn(g, nextSeat(g, g.turn!, (q) => q.status === 'ACTIVE')!, now)
+}
+
+function tick(g: Game, now: number): boolean {
+  if (g.status !== 'IN_PROGRESS' || g.deadline === null || now < g.deadline) return false
+  if (g.phase === 'SETTLEMENT') {
+    g.dealer = nextSeat(g, g.dealer, (p) => p.status !== 'ELIMINATED')!
+    startRound(g, now)
+    return true
+  }
+  const p = g.players[g.turn!]
+  if (++p.missed >= MAX_MISSED) forfeit(g, p, now)
+  else if (g.phase === 'AUCTION') bet(g, p, { type: toCall(g, p) === 0 ? 'CHECK' : 'FOLD' }, now)
+  else {
+    if (g.step === 'DRAW') draw(g, p, 'pile', now)
+    const { card, from } = g.drawn!
+    discard(g, p, from === 'pile' ? card : p.hand.find((c) => c !== card)!, now)
+  }
+  return true
+}
+
+function bet(g: Game, p: Player, action: Action, now: number) {
+  const owed = toCall(g, p)
+  switch (action.type) {
+    case 'CHECK':
+      if (owed > 0) throw new GameError('A aposta subiu: cubra ou corra.')
+      break
+    case 'CALL':
+      if (owed === 0) throw new GameError('Não há nada para cobrir.')
+      pay(g, p, owed)
+      break
+    case 'RAISE':
+      if (p.raised) throw new GameError('Só pode aumentar uma vez por leilão.')
+      if (!Number.isInteger(action.to) || action.to <= g.highestBet || action.to > maxBet(g))
+        throw new GameError('Valor de aposta fora do limite da mesa.')
+      pay(g, p, action.to - p.bet)
+      g.highestBet = action.to
+      p.raised = true
+      for (const q of active(g)) q.acted = false
+      break
+    case 'FOLD':
+      p.status = 'FOLDED'
+      break
+    default:
+      throw new GameError('O leilão ainda está aberto.')
+  }
+  p.acted = true
+  g.event = { kind: action.type, playerId: p.id, amount: g.highestBet }
+  if (action.type === 'FOLD' && dropHand(g, p, now)) return
+  advanceAuction(g, now)
+}
+
+/** Aplica uma ação. Muta `g`; devolve false se nada mudou; lança GameError se for ilegal. */
+export function apply(g: Game, token: string, action: Action, now: number): boolean {
+  if (action.type === 'TICK') return tick(g, now)
+  const p = g.players.find((q) => q.token === token)
+  if (!p) throw new GameError('Você está assistindo a esta mesa.')
+
+  if (action.type === 'LEAVE') {
+    if (g.status === 'LOBBY') g.players = g.players.filter((q) => q !== p)
+    else if (g.status === 'GAME_OVER') p.gone = true
+    else if (p.status === 'ELIMINATED') return false
+    else forfeit(g, p, now)
+    return true
+  }
+
+  if (action.type === 'START') {
+    if (g.status === 'IN_PROGRESS') throw new GameError('A partida já começou.')
+    if (g.status === 'GAME_OVER') {
+      const seated = g.players
+        .filter((q) => !q.gone)
+        .map((q) => ({ ...q, matches: INITIAL_MATCHES, bet: 0, status: 'ACTIVE' as const, hand: [], missed: 0 }))
+      Object.assign(g, newGame(g.code), { v: g.v, players: seated })
+      return true
+    }
+    if (g.players.length < 2) throw new GameError('Precisa de pelo menos 2 jogadores.')
+    g.status = 'IN_PROGRESS'
+    g.startedAt = now
+    g.dealer = randomInt(g.players.length)
+    startRound(g, now)
+    return true
+  }
+
+  if (g.status !== 'IN_PROGRESS' || g.phase === 'SETTLEMENT') throw new GameError('Espere a próxima rodada.')
+
+  if (action.type === 'REBATE') {
+    if (g.phase !== 'PLAYER_TURN' || g.step !== 'DRAW' || !canRebate(g, p)) throw new GameError('Esse descarte não fecha a sua mão.')
+    p.missed = 0
+    p.hand.push(g.discardPile.pop()!)
+    const win = findWin(p.hand, p.hand.at(-1))!
+    settle(g, p, 'REBATE', win.melds, now)
+    return true
+  }
+
+  if (g.turn === null || g.players[g.turn] !== p) throw new GameError('Ainda não é a sua vez.')
+
+  if (g.phase === 'AUCTION') {
+    bet(g, p, action, now)
+    p.missed = 0
+    return true
+  }
+
+  switch (action.type) {
+    case 'DRAW': {
+      if (g.step !== 'DRAW') throw new GameError('Você já comprou nesta vez.')
+      if (now < g.holdUntil) throw new GameError('Aguarde: alguém pode pedir rebate.')
+      if (action.from !== 'pile' && action.from !== 'discard') throw new GameError('Compra inválida.')
+      if (action.from === 'discard') {
+        const top = g.discardPile.at(-1)
+        if (top === undefined || !fitsHand(top, p.hand))
+          throw new GameError('Só pode comprar do lixo se a carta fechar um jogo.')
+      }
+      draw(g, p, action.from, now)
+      break
+    }
+    case 'DISCARD':
+      if (g.step !== 'DISCARD') throw new GameError('Compre uma carta antes de descartar.')
+      if (!p.hand.includes(action.card)) throw new GameError('Essa carta não está na sua mão.')
+      if (g.drawn!.from === 'discard' && g.drawn!.card === action.card)
+        throw new GameError('A carta comprada do lixo precisa ficar no jogo.')
+      discard(g, p, action.card, now)
+      break
+    case 'WIN': {
+      const win = g.step === 'DISCARD' && findWin(p.hand)
+      if (!win) throw new GameError('Sua mão ainda não fecha três jogos.')
+      if (win.rest !== null) {
+        p.hand = p.hand.filter((c) => c !== win.rest)
+        g.discardPile.push(win.rest)
+      }
+      settle(g, p, 'BATIDA', win.melds, now)
+      break
+    }
+    default:
+      throw new GameError('O leilão já terminou.')
+  }
+  p.missed = 0
+  return true
+}
+
+export function viewFor(g: Game, token: string, now: number): View {
+  const me = g.players.find((p) => p.token === token)
+  const myTurn = !!me && g.turn !== null && g.players[g.turn] === me
+  const playing = g.status === 'IN_PROGRESS'
+  const drawing = playing && g.phase === 'PLAYER_TURN' && g.step === 'DRAW'
+  const top = g.discardPile.at(-1) ?? null
+  const cap = active(g).length ? maxBet(g) : 0
+  return {
+    v: g.v, code: g.code, you: me?.id ?? null, status: g.status, phase: g.phase, round: g.round, pot: g.pot,
+    elapsedMs: g.startedAt ? now - g.startedAt : null,
+    highestBet: g.highestBet, step: g.step,
+    dealerId: g.status === 'LOBBY' ? null : (g.players[g.dealer]?.id ?? null),
+    turnId: g.turn === null ? null : g.players[g.turn].id,
+    remainingMs: g.deadline === null ? null : Math.max(0, g.deadline - now),
+    holdMs: Math.max(0, g.holdUntil - now),
+    drawCount: g.drawPile.length, discardTop: top, discardCount: g.discardPile.length,
+    players: g.players.map(({ id, name, look, matches, bet, status, hand }) => ({
+      id, name, look, matches, bet, status, handCount: hand.length,
+    })),
+    hand: me?.hand ?? [],
+    drawn: myTurn && g.drawn ? g.drawn.card : null,
+    can: {
+      toCall: me ? Math.max(0, toCall(g, me)) : 0,
+      maxBet: cap,
+      raise: playing && g.phase === 'AUCTION' && myTurn && !me!.raised && cap > g.highestBet,
+      takeDiscard: drawing && myTurn && top !== null && fitsHand(top, me!.hand),
+      win: playing && g.phase === 'PLAYER_TURN' && g.step === 'DISCARD' && myTurn && !!findWin(me!.hand),
+      rebate: drawing && !!me && canRebate(g, me),
+    },
+    result: g.result, event: g.event,
+  }
+}
