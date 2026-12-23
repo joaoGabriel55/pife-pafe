@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { type Card, findWin, fitsHand } from '../shared/cards.js'
 import { cleanLook, LOOK_KEYS, type Look } from '../shared/look.js'
-import type { Action, ErrorCode, GameEvent, PlayerStatus, Result, View, WinReason } from '../shared/protocol.js'
+import { type Action, type ErrorCode, type GameEvent, type PlayerStatus, type Result, ROUND_LIMITS, type View, type WinReason } from '../shared/protocol.js'
 
 export const MAX_PLAYERS = 4
 const INITIAL_MATCHES = 30
@@ -46,6 +46,7 @@ export interface Game {
   pot: number
   stake: number
   canSitOut: boolean
+  maxRounds: number
   dealer: number
   turn: number | null
   step: View['step']
@@ -61,7 +62,7 @@ export interface Game {
 }
 
 export const newGame = (code: string): Game => ({
-  v: 0, code, status: 'LOBBY', phase: 'AUCTION', round: 0, startedAt: null, pot: 0, stake: 0, canSitOut: false, dealer: 0, turn: null,
+  v: 0, code, status: 'LOBBY', phase: 'AUCTION', round: 0, startedAt: null, pot: 0, stake: 0, canSitOut: false, maxRounds: 10, dealer: 0, turn: null,
   step: 'DRAW', deadline: null, holdUntil: 0, drawPile: [], discardPile: [], discarder: null, drawn: null,
   players: [], result: null, event: null,
 })
@@ -151,11 +152,14 @@ function settle(g: Game, winner: Player, reason: WinReason, melds: Card[][], now
 
 function finishOrWait(g: Game, now: number) {
   const left = alive(g)
-  if (left.length > 1) {
+  const most = Math.max(...left.map((p) => p.matches))
+  const tied = left.filter((p) => p.matches === most).length > 1
+  const lastRound = g.maxRounds > 0 && g.round >= g.maxRounds
+  if (left.length > 1 && (!lastRound || tied)) {
     g.deadline = now + SETTLEMENT_MS
     return
   }
-  left[0].matches += g.pot // palitos de quem saiu durante o acerto
+  if (left.length === 1) left[0].matches += g.pot // palitos de quem saiu durante o acerto
   g.pot = 0
   g.status = 'GAME_OVER'
   g.deadline = null
@@ -291,10 +295,12 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
     return true
   }
 
-  if (action.type === 'SIT_OUT') {
+  if (action.type === 'SIT_OUT' || action.type === 'MAX_ROUNDS') {
     if (g.status !== 'LOBBY') throw new GameError('ALREADY_STARTED')
     if (g.players[0] !== p) throw new GameError('OWNER_ONLY') // quem abriu a mesa; se sair, o seguinte
-    g.canSitOut = action.on === true
+    if (action.type === 'SIT_OUT') g.canSitOut = action.on === true
+    else if (ROUND_LIMITS.includes(action.rounds)) g.maxRounds = action.rounds
+    else return false
     return true
   }
 
@@ -304,7 +310,7 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
       const seated = g.players
         .filter((q) => !q.gone)
         .map((q) => ({ ...q, matches: INITIAL_MATCHES, bet: 0, status: 'ACTIVE' as const, hand: [], missed: 0 }))
-      Object.assign(g, newGame(g.code), { v: g.v, players: seated, canSitOut: g.canSitOut })
+      Object.assign(g, newGame(g.code), { v: g.v, players: seated, canSitOut: g.canSitOut, maxRounds: g.maxRounds })
       return true
     }
     if (g.players.length < 2) throw new GameError('NEED_PLAYERS')
@@ -391,7 +397,7 @@ export function viewFor(g: Game, token: string, now: number): View {
   return {
     v: g.v, code: g.code, you: me?.id ?? null, status: g.status, phase: g.phase, round: g.round, pot: g.pot,
     elapsedMs: g.startedAt ? now - g.startedAt : null,
-    stake: g.stake, canSitOut: g.canSitOut, step: g.step,
+    stake: g.stake, canSitOut: g.canSitOut, maxRounds: g.maxRounds, step: g.step,
     dealerId: g.status === 'LOBBY' ? null : (g.players[g.dealer]?.id ?? null),
     turnId: g.turn === null ? null : g.players[g.turn].id,
     remainingMs: g.deadline === null ? null : Math.max(0, g.deadline - now),

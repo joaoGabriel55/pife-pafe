@@ -2,7 +2,7 @@ import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from '
 import type { Card } from '../shared/cards'
 import { cardLabel } from '../shared/cards'
 import { colorsOf, type Look } from '../shared/look'
-import type { Action, View } from '../shared/protocol'
+import { type Action, ROUND_LIMITS, type View } from '../shared/protocol'
 import { cardUrl } from './cardArt'
 import { Dresser } from './Dresser'
 import { Hand } from './Hand'
@@ -155,7 +155,7 @@ function TopBar({ view, leave, dayCycle, toggleDay }: { view: View; leave: () =>
       <button type="button" className="ghost" onClick={share}>
         {copied ? t.linkCopied : <>{t.table} <b>{view.code}</b></>}
       </button>
-      {view.status !== 'LOBBY' && <span className="round">{t.round(view.round)}</span>}
+      {view.status !== 'LOBBY' && <span className="round">{t.round(view.round, view.maxRounds)}</span>}
       <span className="right">
         {view.status === 'LOBBY' && <LocaleSelect />}
         {view.status !== 'LOBBY' && !asking && (
@@ -177,6 +177,7 @@ function TopBar({ view, leave, dayCycle, toggleDay }: { view: View; leave: () =>
 
 function Lobby({ view, act, sit, dress, dayCycle, toggleDay }: { view: View; act: Act; sit: () => void; dress: () => void } & DayProps) {
   const n = view.players.length
+  const owner = !!view.you && view.players[0]?.id === view.you
   return (
     <main className="panel lobby">
       <h2>{t.table} {view.code}</h2>
@@ -206,10 +207,23 @@ function Lobby({ view, act, sit, dress, dayCycle, toggleDay }: { view: View; act
         <input
           type="checkbox"
           checked={view.canSitOut}
-          disabled={!view.you || view.players[0]?.id !== view.you}
+          disabled={!owner}
           onChange={(e) => act({ type: 'SIT_OUT', on: e.target.checked })}
         />
         {t.sitOutOption}
+      </label>
+      <label className="check">
+        {t.roundsOption}
+        <select
+          className="locale"
+          value={view.maxRounds}
+          disabled={!owner}
+          onChange={(e) => act({ type: 'MAX_ROUNDS', rounds: Number(e.target.value) })}
+        >
+          {ROUND_LIMITS.map((n) => (
+            <option key={n} value={n}>{n || t.noLimit}</option>
+          ))}
+        </select>
       </label>
       <p>{t.shareHint(view.code)}</p>
     </main>
@@ -393,7 +407,7 @@ function Auction({ view, act }: { view: View; act: Act }) {
 
 function Settlement({ view, act }: { view: View; act: Act }) {
   const { result } = view
-  const champion = view.status === 'GAME_OVER' ? view.players.find((p) => p.status !== 'ELIMINATED') : null
+  const champion = view.status === 'GAME_OVER' ? view.players.reduce((a, b) => (b.matches > a.matches ? b : a)) : null
   const winner = view.players.find((p) => p.id === result?.winnerId)
   return (
     <section className="panel settlement" aria-live="polite">

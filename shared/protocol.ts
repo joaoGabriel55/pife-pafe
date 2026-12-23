@@ -1,10 +1,14 @@
 import type { Card } from './cards.js'
 import type { Look } from './look.js'
 
+/** Opções de rodadas por partida; 0 = sem limite. */
+export const ROUND_LIMITS = [5, 10, 20, 0]
+
 export type Action =
   | { type: 'START' | 'CALL' | 'FOLD' | 'WIN' | 'REBATE' | 'LEAVE' | 'TICK' }
   | { type: 'BET'; amount: number }
   | { type: 'SIT_OUT'; on: boolean }
+  | { type: 'MAX_ROUNDS'; rounds: number }
   | { type: 'DRAW'; from: 'pile' | 'discard' }
   | { type: 'DISCARD'; card: Card }
 
@@ -75,6 +79,8 @@ export interface View {
   status: 'LOBBY' | 'IN_PROGRESS' | 'GAME_OVER'
   phase: 'AUCTION' | 'PLAYER_TURN' | 'SETTLEMENT'
   round: number
+  /** Rodadas da partida; 0 = sem limite. Empate na última pede rodada extra. */
+  maxRounds: number
   /** Tempo desde o início da partida; null no lobby. */
   elapsedMs: number | null
   pot: number

@@ -21,7 +21,7 @@ Pife, a Brazilian card game, in 3D for 2 to 4 players on a seaside veranda. Buil
 
 ## Rules in short
 
-Everyone starts with 30 matchsticks and sees their nine cards before betting. Each round, the player to the dealer's right sets the stake (from 1 up to what the poorest player can pay) and everyone pays the same. With three or more players, the table owner can allow sitting a round out for free. Players then take turns drawing and discarding. The first to arrange nine cards into three melds (three of a kind in different suits, or a run of three in one suit) takes the pot. Run out of matchsticks and you are out; the last player left wins the table.
+Everyone starts with 30 matchsticks and sees their nine cards before betting. Each round, the player to the dealer's right sets the stake (from 1 up to what the poorest player can pay) and everyone pays the same. With three or more players, the table owner can allow sitting a round out for free. Players then take turns drawing and discarding. The first to arrange nine cards into three melds (three of a kind in different suits, or a run of three in one suit) takes the pot. Run out of matchsticks and you are out. A match lasts 10 rounds (the table owner can pick 5, 10, 20 or no limit) and the player with the most matchsticks wins; a tie for first place is settled with extra rounds. The match ends early if only one player is left.
 
 ## Run locally
 

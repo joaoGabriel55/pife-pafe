@@ -103,6 +103,35 @@ test('regra de ficar de fora: só quem abriu a mesa, só no lobby', () => {
   assert.ok(g.status === 'LOBBY' && g.canSitOut)
 })
 
+test('limite de rodadas: vence quem tem mais palitos, e empate pede rodada extra', () => {
+  const g = newGame('ABCDE')
+  for (const t of ['a', 'b', 'c']) join(g, t, t)
+  assert.equal(viewFor(g, 'a', 0).maxRounds, 10)
+  assert.throws(() => apply(g, 'b', { type: 'MAX_ROUNDS', rounds: 5 }, 0), /OWNER_ONLY/)
+  assert.ok(!apply(g, 'a', { type: 'MAX_ROUNDS', rounds: 7 }, 0))
+  apply(g, 'a', { type: 'MAX_ROUNDS', rounds: 5 }, 0)
+  apply(g, 'a', { type: 'START' }, 0)
+
+  /** O jogador do assento `seat` vence a rodada com pife de mão, valendo 4. */
+  const win = (seat: number) => {
+    g.players.forEach((p, i) => (p.hand = cs(i === seat ? `${READY} AD` : JUNK)))
+    apply(g, turnToken(g), { type: 'BET', amount: 4 }, 0)
+  }
+  g.round = 4
+  win(0)
+  assert.equal(g.status, 'IN_PROGRESS')
+  apply(g, '', { type: 'TICK' }, g.deadline!)
+  win(1) // quinta rodada: 34, 34 e 22
+  assert.deepEqual(g.players.map((p) => p.matches), [34, 34, 22])
+  assert.equal(g.status, 'IN_PROGRESS')
+  apply(g, '', { type: 'TICK' }, g.deadline!)
+  win(1)
+  assert.equal(g.status, 'GAME_OVER')
+  assert.deepEqual(g.players.map((p) => p.matches), [30, 42, 18])
+  apply(g, 'a', { type: 'START' }, 0)
+  assert.equal(g.maxRounds, 5) // a escolha vale para a próxima partida
+})
+
 test('pife de mão: leva o pote depois das apostas', () => {
   const g = table(2)
   g.players[0].hand = cs(JUNK)
@@ -169,6 +198,7 @@ test('simulação: partidas inteiras conservam cartas e palitos', () => {
   for (let game = 0; game < 40; game++) {
     const n = 2 + (game % 3)
     const g = table(n, game % 2 === 0)
+    g.maxRounds = game % 4 < 2 ? 10 : 0
     let now = 0
     for (let i = 0; g.status !== 'GAME_OVER'; i++) {
       assert.ok(i < 100_000, 'partida travou')

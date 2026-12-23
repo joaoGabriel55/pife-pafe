@@ -25,12 +25,14 @@ const pt = {
 
   linkCopied: 'Link copiado',
   table: 'Mesa',
-  round: (n: number) => `Rodada ${n}`,
+  round: (n: number, max: number) => (max && n > max ? 'Rodada extra' : `Rodada ${n}${max ? `/${max}` : ''}`),
   dayCycle: 'Passagem do dia',
   dayOn: 'Passagem do dia ligada',
   dayOff: 'Sempre pôr do sol',
   dayOption: 'Passagem do dia, do meio-dia à madrugada',
   sitOutOption: 'Permitir ficar de fora da rodada (3 ou mais jogadores)',
+  roundsOption: 'Rodadas da partida',
+  noLimit: 'Sem limite',
   leave: 'Sair',
   leaveConfirm: 'Sair e perder os palitos?',
 
@@ -154,12 +156,14 @@ const en: typeof pt = {
 
   linkCopied: 'Link copied',
   table: 'Table',
-  round: (n) => `Round ${n}`,
+  round: (n, max) => (max && n > max ? 'Extra round' : `Round ${n}${max ? `/${max}` : ''}`),
   dayCycle: 'Time of day',
   dayOn: 'Time of day is moving',
   dayOff: 'Always sunset',
   dayOption: 'Time passes, from noon to the small hours',
   sitOutOption: 'Allow sitting out a round (3 or more players)',
+  roundsOption: 'Rounds per game',
+  noLimit: 'No limit',
   leave: 'Leave',
   leaveConfirm: 'Leave and lose your sticks?',
 
@@ -279,12 +283,14 @@ const es: typeof pt = {
 
   linkCopied: 'Enlace copiado',
   table: 'Mesa',
-  round: (n) => `Ronda ${n}`,
+  round: (n, max) => (max && n > max ? 'Ronda extra' : `Ronda ${n}${max ? `/${max}` : ''}`),
   dayCycle: 'Paso del día',
   dayOn: 'Paso del día activado',
   dayOff: 'Siempre atardecer',
   dayOption: 'Paso del día, del mediodía a la madrugada',
   sitOutOption: 'Permitir no jugar una ronda (3 o más jugadores)',
+  roundsOption: 'Rondas de la partida',
+  noLimit: 'Sin límite',
   leave: 'Salir',
   leaveConfirm: '¿Salir y perder tus fósforos?',
 
