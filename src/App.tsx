@@ -9,7 +9,7 @@ import { Hand } from './Hand'
 import { LOCALE_NAMES, type Locale, setLocale, t, useLocale } from './i18n'
 import { type Reaction, useReaction } from './reactions'
 import { seating } from './seats'
-import { invitedTo, savedName, useDayCycle, useGame } from './useGame'
+import { invitedTo, savedName, useDayCycle, useGame, useMusic } from './useGame'
 
 const Scene = lazy(() => import('./scene/Scene'))
 type Act = (a: Action) => void
@@ -20,6 +20,7 @@ export function App() {
   const { view, act } = game
   const held = useHold(view)
   const [dayCycle, toggleDay] = useDayCycle()
+  const [music, toggleMusic] = useMusic(!!view)
   const [draft, setDraft] = useState<Look | null>(null)
   // se a partida começar com o armário aberto, ele fecha
   const dressing = !view || (view.status === 'LOBBY' && view.you) ? draft : null
@@ -52,7 +53,7 @@ export function App() {
         />
       )}
       {view && view.status !== 'LOBBY' && <Board view={view} act={act} canDraw={canDraw} held={held} />}
-      {view && !dressing && <TopBar view={view} leave={game.leave} dayCycle={dayCycle} toggleDay={toggleDay} />}
+      {view && !dressing && <TopBar view={view} leave={game.leave} dayCycle={dayCycle} toggleDay={toggleDay} music={music} toggleMusic={toggleMusic} />}
       <div className="toast" role="alert">
         {game.error ? <p key={game.error.code}>{t.error[game.error.code]}</p> : !game.online && view ? <p>{t.reconnecting}</p> : null}
       </div>
@@ -117,6 +118,10 @@ function Home({ joining, enter, dress }: { joining: boolean; enter: (name: strin
         </button>
         <button type="button" onClick={dress}>{t.character}</button>
       </form>
+      <small className="credit">
+        {t.music}: <a href="https://incompetech.com" target="_blank" rel="noreferrer">“Bossa Antigua”, Kevin MacLeod</a> (
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)
+      </small>
     </main>
   )
 }
@@ -136,7 +141,7 @@ interface DayProps {
   toggleDay: () => void
 }
 
-function TopBar({ view, leave, dayCycle, toggleDay }: { view: View; leave: () => void } & DayProps) {
+function TopBar({ view, leave, dayCycle, toggleDay, music, toggleMusic }: { view: View; leave: () => void; music: boolean; toggleMusic: () => void } & DayProps) {
   const [asking, setAsking] = useState(false)
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -153,7 +158,7 @@ function TopBar({ view, leave, dayCycle, toggleDay }: { view: View; leave: () =>
   return (
     <header className="top">
       <button type="button" className="ghost" onClick={share}>
-        {copied ? t.linkCopied : <>{t.table} <b>{view.code}</b></>}
+        {copied ? t.linkCopied : <><span className="word">{t.table} </span><b>{view.code}</b></>}
       </button>
       {view.status !== 'LOBBY' && <span className="round">{t.round(view.round, view.maxRounds)}</span>}
       <span className="right">
@@ -164,6 +169,14 @@ function TopBar({ view, leave, dayCycle, toggleDay }: { view: View; leave: () =>
               <path d="M12 5a7 7 0 0 0 0 14z" fill="currentColor" />
               <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
               <path d="M12 1v2M12 21v2M1 12h2M4.2 4.2l1.4 1.4M4.2 19.8l1.4-1.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
+        {!asking && (
+          <button type="button" className="ghost day" aria-pressed={music} aria-label={t.music} title={music ? t.musicOn : t.musicOff} onClick={toggleMusic}>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" />
+              <path d={music ? 'M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11' : 'M16 9.5l5 5M21 9.5l-5 5'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
           </button>
         )}

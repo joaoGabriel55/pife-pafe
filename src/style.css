@@ -42,6 +42,7 @@ h1, h2 { font-family: Shrikhand, serif; font-weight: 400; line-height: 1; text-w
 .home form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
 .home label { display: grid; gap: 6px; flex: 1 1 220px; max-width: 320px; }
 .home small { opacity: .85; }
+.credit a { color: inherit; }
 .home input { height: 52px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--lime); color: var(--wood); font-size: 1.15rem; width: 100%; }
 .home .code { letter-spacing: .3em; font-weight: 700; }
 .home form button { height: 52px; padding: 0 28px; font-size: 1.1rem; }
@@ -177,6 +178,12 @@ h1, h2 { font-family: Shrikhand, serif; font-weight: 400; line-height: 1; text-w
   :root { --card-w: clamp(66px, 20vw, 112px); }
   .plate { padding: 5px 9px 7px; }
   .plate b { max-width: 5.6em; }
+  .top { gap: 6px; }
+  .top .right { gap: 6px; }
+  .top .word { display: none; }
+  .top button { padding: 0 12px; }
+  .top .day { padding: 10px; }
+  .round { padding: 6px 8px; }
   .plate.slot-0 b { max-width: 9em; }
   .home form button { flex: 1 1 140px; }
   .home label { flex-basis: 100%; max-width: none; }

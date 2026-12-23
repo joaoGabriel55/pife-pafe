@@ -5,7 +5,7 @@ import type { Action, ClientMsg, ErrorCode, ServerMsg, View } from '../shared/pr
 // ?p=2 dá outra identidade na mesma máquina, para testar com várias abas.
 const params = new URLSearchParams(location.search)
 const suffix = params.get('p') ?? ''
-const KEY = { token: `pife-token${suffix}`, name: `pife-nome${suffix}`, look: `pife-visual${suffix}`, day: `pife-dia${suffix}`, room: `pife-mesa${suffix}` }
+const KEY = { token: `pife-token${suffix}`, name: `pife-nome${suffix}`, look: `pife-visual${suffix}`, day: `pife-dia${suffix}`, music: `pife-musica${suffix}`, room: `pife-mesa${suffix}` }
 
 function token() {
   let t = localStorage.getItem(KEY.token)
@@ -39,6 +39,33 @@ export function useDayCycle() {
   const [on, setOn] = useState(() => localStorage.getItem(KEY.day) !== 'nao')
   const toggle = () => {
     localStorage.setItem(KEY.day, on ? 'nao' : 'sim')
+    setOn(!on)
+  }
+  return [on, toggle] as const
+}
+
+const music = new Audio()
+music.preload = 'none' // só baixa quando for tocar
+music.src = '/bossa-antigua.mp3'
+music.loop = true // o arquivo já é baixinho: o iPhone ignora `volume`
+
+/** Música de fundo enquanto `playing`: preferência de cada jogador, ligada por padrão. */
+export function useMusic(playing: boolean) {
+  const [on, setOn] = useState(() => localStorage.getItem(KEY.music) !== 'nao')
+  useEffect(() => {
+    if (!playing || !on) return
+    // O navegador só libera som depois de um toque na página: se recusar, o próximo toque tenta de novo.
+    const sync = () => (document.hidden ? music.pause() : void music.play().catch(() => {}))
+    const events = ['visibilitychange', 'click', 'keydown']
+    sync()
+    for (const e of events) document.addEventListener(e, sync)
+    return () => {
+      for (const e of events) document.removeEventListener(e, sync)
+      music.pause()
+    }
+  }, [playing, on])
+  const toggle = () => {
+    localStorage.setItem(KEY.music, on ? 'nao' : 'sim')
     setOn(!on)
   }
   return [on, toggle] as const

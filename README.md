@@ -18,6 +18,7 @@ Pife, a Brazilian card game, in 3D for 2 to 4 players on a seaside veranda. Buil
 - Every player builds their own character before the game starts.
 - Works on desktop and on phones, upright or sideways.
 - Available in English, Spanish and Brazilian Portuguese.
+- Background music that each player can mute.
 
 ## Rules in short
 
@@ -53,3 +54,7 @@ Once the GitHub repository is connected (`vercel git connect`), every push to `m
 - `api/ws.ts`: Vercel WebSocket function
 - `src/i18n.ts`: every text in the interface, per language
 - `src/scene/`: veranda, sea, characters and table
+
+## Credits
+
+Music: "Bossa Antigua" by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Volume lowered and re-encoded.
