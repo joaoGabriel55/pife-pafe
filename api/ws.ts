@@ -66,7 +66,7 @@ wss.on('connection', (ws) => {
     } catch (e) {
       const known = e instanceof GameError
       if (!known) console.error(e)
-      send(ws, { t: 'error', code: known ? e.code : 'SERVER', fatal: known && !room })
+      send(ws, { t: 'error', code: known ? e.code : 'SERVER', fatal: known && (!room || e.code === 'TABLE_NOT_FOUND') })
     }
   }
   // Uma mensagem por vez: a ordem das jogadas de um jogador importa.

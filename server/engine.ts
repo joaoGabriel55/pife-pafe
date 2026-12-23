@@ -99,7 +99,11 @@ export function join(g: Game, token: string, name: string, rawLook?: unknown): b
   const look = cleanLook(rawLook)
   const known = g.players.find((p) => p.token === token)
   if (known) {
-    if (g.status === 'IN_PROGRESS') return false
+    if (g.status === 'IN_PROGRESS') {
+      const back = known.gone
+      known.gone = false // voltou para assistir: continua na mesa na próxima partida
+      return back
+    }
     // o visual só muda no lobby; depois disso, entrar de novo é só reconexão
     const restyled = g.status === 'LOBBY' && LOOK_KEYS.some((k) => known.look[k] !== look[k])
     if (!known.gone && !restyled) return false
@@ -294,7 +298,10 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
   if (action.type === 'LEAVE') {
     if (g.status === 'LOBBY') g.players = g.players.filter((q) => q !== p)
     else if (g.status === 'GAME_OVER') p.gone = true
-    else if (p.status === 'ELIMINATED') return false
+    else if (p.status === 'ELIMINATED') {
+      if (p.gone) return false
+      p.gone = true
+    }
     else forfeit(g, p, now)
     return true
   }
@@ -370,6 +377,16 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
   }
   p.missed = 0
   return true
+}
+
+const MINUTE = 60
+/** Segundos que a mesa ainda fica guardada sem nenhuma jogada; 0 = todos saíram, apagar já. */
+export function keepFor(g: Game): number {
+  if (g.players.every((p) => p.gone)) return 0
+  if (g.status === 'GAME_OVER') return 5 * MINUTE // tempo de ver o placar e pedir nova partida
+  // Com alguém conectado, os prazos geram gravação a cada poucos segundos: 10 min parada é mesa abandonada.
+  if (g.status === 'IN_PROGRESS') return 10 * MINUTE
+  return 60 * MINUTE // lobby esperando amigos
 }
 
 export function viewFor(g: Game, token: string, now: number): View {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { apply, type Game, join, newGame, viewFor } from '../server/engine.js'
+import { apply, type Game, join, keepFor, newGame, viewFor } from '../server/engine.js'
+import { memoryStore } from '../server/store.js'
 import { cleanLook } from '../shared/look.js'
 import { arrange, findWin, isMeld, RANKS } from '../shared/cards.js'
 
@@ -198,4 +199,27 @@ test('hora do dia: conta desde o início da partida e zera no lobby', () => {
   apply(g, 'a', { type: 'LEAVE' }, 62_000)
   apply(g, 'b', { type: 'START' }, 63_000)
   assert.equal(viewFor(g, 'b', 64_000).elapsedMs, null)
+})
+
+test('mesa encerrada: some do banco quando todos saem, inclusive quem foi eliminado antes', async () => {
+  const store = memoryStore()
+  const g = newGame('ABCDE')
+  const act = async (change: () => unknown) => {
+    change()
+    g.v++
+    assert.ok(await store.save(g))
+  }
+  for (const t of ['a', 'b', 'c']) await act(() => join(g, t, t))
+  assert.equal(keepFor(g), 3600)
+  await act(() => apply(g, 'a', { type: 'START' }, 0))
+  assert.equal(keepFor(g), 600)
+  g.players[2].status = 'ELIMINATED'
+  await act(() => apply(g, 'c', { type: 'LEAVE' }, 0))
+  assert.ok(!apply(g, 'c', { type: 'LEAVE' }, 0))
+  await act(() => apply(g, 'b', { type: 'LEAVE' }, 0))
+  assert.equal(g.status, 'GAME_OVER')
+  assert.equal(keepFor(g), 300)
+  assert.ok(await store.get('ABCDE'))
+  await act(() => apply(g, 'a', { type: 'LEAVE' }, 0))
+  assert.equal(await store.get('ABCDE'), null)
 })

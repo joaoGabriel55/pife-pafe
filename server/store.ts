@@ -1,21 +1,24 @@
 import { EventEmitter } from 'node:events'
 import { createClient } from 'redis'
-import type { Game } from './engine.js'
+import { type Game, keepFor } from './engine.js'
 
 export interface Store {
   get(code: string): Promise<Game | null>
-  /** Grava e publica só se a versão no banco ainda for `g.v - 1`. */
+  /** Grava e publica só se a versão no banco ainda for `g.v - 1`. Mesa encerrada é apagada em vez de gravada. */
   save(g: Game): Promise<boolean>
   subscribe(code: string, cb: (g: Game) => void): Promise<() => Promise<unknown>>
 }
 
-const TTL_S = 6 * 60 * 60
 const key = (code: string) => `pife:${code}`
 
 const SAVE = `
 if tonumber(redis.call('HGET', KEYS[1], 'v') or '0') ~= tonumber(ARGV[1]) - 1 then return 0 end
-redis.call('HSET', KEYS[1], 'v', ARGV[1], 'g', ARGV[2])
-redis.call('EXPIRE', KEYS[1], ARGV[3])
+if ARGV[3] == '0' then
+  redis.call('DEL', KEYS[1])
+else
+  redis.call('HSET', KEYS[1], 'v', ARGV[1], 'g', ARGV[2])
+  redis.call('EXPIRE', KEYS[1], ARGV[3])
+end
 redis.call('PUBLISH', KEYS[1], ARGV[2])
 return 1`
 
@@ -31,7 +34,7 @@ async function redisStore(url: string): Promise<Store> {
       return raw ? JSON.parse(raw) : null
     },
     async save(g) {
-      const args = [String(g.v), JSON.stringify(g), String(TTL_S)]
+      const args = [String(g.v), JSON.stringify(g), String(keepFor(g))]
       return (await db.eval(SAVE, { keys: [key(g.code)], arguments: args })) === 1
     },
     async subscribe(code, cb) {
@@ -42,7 +45,8 @@ async function redisStore(url: string): Promise<Store> {
   }
 }
 
-function memoryStore(): Store {
+// shortcut: em memória só apaga quando todos saem, sem prazo; serve ao ambiente local, que reinicia sempre
+export function memoryStore(): Store {
   const games = new Map<string, string>()
   const bus = new EventEmitter().setMaxListeners(0)
   return {
@@ -54,7 +58,8 @@ function memoryStore(): Store {
       const current = games.get(g.code)
       if ((current ? JSON.parse(current).v : 0) !== g.v - 1) return false
       const raw = JSON.stringify(g)
-      games.set(g.code, raw)
+      if (keepFor(g)) games.set(g.code, raw)
+      else games.delete(g.code)
       bus.emit(g.code, raw)
       return true
     },
