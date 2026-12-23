@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cleanLook, type Look, LOOKS } from '../shared/look'
-import type { Action, ClientMsg, ServerMsg, View } from '../shared/protocol'
+import type { Action, ClientMsg, ErrorCode, ServerMsg, View } from '../shared/protocol'
 
 // ?p=2 dá outra identidade na mesma máquina, para testar com várias abas.
 const params = new URLSearchParams(location.search)
@@ -49,7 +49,7 @@ export const invitedTo = params.get('mesa')?.toUpperCase() ?? ''
 
 export function useGame() {
   const [view, setView] = useState<View | null>(null)
-  const [error, setError] = useState<{ msg: string } | null>(null)
+  const [error, setError] = useState<{ code: ErrorCode } | null>(null)
   const [online, setOnline] = useState(true)
   const [joining, setJoining] = useState(false)
   const [look, setLook] = useState(firstLook)
@@ -75,7 +75,7 @@ export function useGame() {
         const msg = JSON.parse(e.data) as ServerMsg
         setJoining(false)
         if (msg.t === 'error') {
-          setError({ msg: msg.msg })
+          setError({ code: msg.code })
           if (msg.fatal) {
             want.current = null
             localStorage.removeItem(KEY.room)

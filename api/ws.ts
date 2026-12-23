@@ -15,20 +15,20 @@ async function mutate(code: string, change: (g: Game) => boolean, create = false
   const store = await getStore()
   for (let i = 0; i < 8; i++) {
     const g = (await store.get(code)) ?? (create ? newGame(code) : null)
-    if (!g) throw new GameError('Mesa não encontrada.')
+    if (!g) throw new GameError('TABLE_NOT_FOUND')
     if (!change(g)) return g
     g.v++
     if (await store.save(g)) return g
   }
-  throw new GameError('A mesa está ocupada. Tente de novo.')
+  throw new GameError('TABLE_BUSY')
 }
 
 async function joinRoom(ws: WebSocket, msg: Extract<ClientMsg, { t: 'join' }>) {
   const name = String(msg.name ?? '').trim().slice(0, 16)
   const token = String(msg.token ?? '')
   const code = msg.code ? String(msg.code).toUpperCase() : newCode()
-  if (!name) throw new GameError('Escolha um nome.')
-  if (!/^[0-9a-f]{32}$/.test(token) || !/^[A-Z]{5}$/.test(code)) throw new GameError('Mesa não encontrada.')
+  if (!name) throw new GameError('NAME_REQUIRED')
+  if (!/^[0-9a-f]{32}$/.test(token) || !/^[A-Z]{5}$/.test(code)) throw new GameError('TABLE_NOT_FOUND')
 
   const store = await getStore()
   await mutate(code, (g) => join(g, token, name, msg.look), !msg.code)
@@ -66,7 +66,7 @@ wss.on('connection', (ws) => {
     } catch (e) {
       const known = e instanceof GameError
       if (!known) console.error(e)
-      send(ws, { t: 'error', msg: known ? e.message : 'Erro no servidor. Tente de novo.', fatal: known && !room })
+      send(ws, { t: 'error', code: known ? e.code : 'SERVER', fatal: known && !room })
     }
   }
   // Uma mensagem por vez: a ordem das jogadas de um jogador importa.

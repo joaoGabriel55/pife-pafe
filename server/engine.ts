@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { type Card, findWin, fitsHand } from '../shared/cards.js'
 import { cleanLook, LOOK_KEYS, type Look } from '../shared/look.js'
-import type { Action, GameEvent, PlayerStatus, Result, View, WinReason } from '../shared/protocol.js'
+import type { Action, ErrorCode, GameEvent, PlayerStatus, Result, View, WinReason } from '../shared/protocol.js'
 
 export const MAX_PLAYERS = 4
 const INITIAL_MATCHES = 30
@@ -13,7 +13,12 @@ const SETTLEMENT_MS = 10_000
 const DEAL_MS = 2_000
 const MAX_MISSED = 3
 
-export class GameError extends Error {}
+/** A mensagem é um código; quem traduz é o cliente. */
+export class GameError extends Error {
+  constructor(readonly code: ErrorCode) {
+    super(code)
+  }
+}
 
 export interface Player {
   id: string
@@ -253,16 +258,16 @@ function bet(g: Game, p: Player, action: Action, now: number) {
   const owed = toCall(g, p)
   switch (action.type) {
     case 'CHECK':
-      if (owed > 0) throw new GameError('A aposta subiu: cubra ou corra.')
+      if (owed > 0) throw new GameError('BET_RAISED')
       break
     case 'CALL':
-      if (owed === 0) throw new GameError('Não há nada para cobrir.')
+      if (owed === 0) throw new GameError('NOTHING_TO_CALL')
       pay(g, p, owed)
       break
     case 'RAISE':
-      if (p.raised) throw new GameError('Só pode aumentar uma vez por leilão.')
+      if (p.raised) throw new GameError('ONE_RAISE')
       if (!Number.isInteger(action.to) || action.to <= g.highestBet || action.to > maxBet(g))
-        throw new GameError('Valor de aposta fora do limite da mesa.')
+        throw new GameError('BET_LIMIT')
       pay(g, p, action.to - p.bet)
       g.highestBet = action.to
       p.raised = true
@@ -272,7 +277,7 @@ function bet(g: Game, p: Player, action: Action, now: number) {
       p.status = 'FOLDED'
       break
     default:
-      throw new GameError('O leilão ainda está aberto.')
+      throw new GameError('AUCTION_OPEN')
   }
   p.acted = true
   g.event = { kind: action.type, playerId: p.id, amount: g.highestBet }
@@ -284,7 +289,7 @@ function bet(g: Game, p: Player, action: Action, now: number) {
 export function apply(g: Game, token: string, action: Action, now: number): boolean {
   if (action.type === 'TICK') return tick(g, now)
   const p = g.players.find((q) => q.token === token)
-  if (!p) throw new GameError('Você está assistindo a esta mesa.')
+  if (!p) throw new GameError('WATCHING')
 
   if (action.type === 'LEAVE') {
     if (g.status === 'LOBBY') g.players = g.players.filter((q) => q !== p)
@@ -295,7 +300,7 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
   }
 
   if (action.type === 'START') {
-    if (g.status === 'IN_PROGRESS') throw new GameError('A partida já começou.')
+    if (g.status === 'IN_PROGRESS') throw new GameError('ALREADY_STARTED')
     if (g.status === 'GAME_OVER') {
       const seated = g.players
         .filter((q) => !q.gone)
@@ -303,7 +308,7 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
       Object.assign(g, newGame(g.code), { v: g.v, players: seated })
       return true
     }
-    if (g.players.length < 2) throw new GameError('Precisa de pelo menos 2 jogadores.')
+    if (g.players.length < 2) throw new GameError('NEED_PLAYERS')
     g.status = 'IN_PROGRESS'
     g.startedAt = now
     g.dealer = randomInt(g.players.length)
@@ -311,10 +316,10 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
     return true
   }
 
-  if (g.status !== 'IN_PROGRESS' || g.phase === 'SETTLEMENT') throw new GameError('Espere a próxima rodada.')
+  if (g.status !== 'IN_PROGRESS' || g.phase === 'SETTLEMENT') throw new GameError('WAIT_ROUND')
 
   if (action.type === 'REBATE') {
-    if (g.phase !== 'PLAYER_TURN' || g.step !== 'DRAW' || !canRebate(g, p)) throw new GameError('Esse descarte não fecha a sua mão.')
+    if (g.phase !== 'PLAYER_TURN' || g.step !== 'DRAW' || !canRebate(g, p)) throw new GameError('NO_REBATE')
     p.missed = 0
     p.hand.push(g.discardPile.pop()!)
     const win = findWin(p.hand, p.hand.at(-1))!
@@ -322,7 +327,7 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
     return true
   }
 
-  if (g.turn === null || g.players[g.turn] !== p) throw new GameError('Ainda não é a sua vez.')
+  if (g.turn === null || g.players[g.turn] !== p) throw new GameError('NOT_YOUR_TURN')
 
   if (g.phase === 'AUCTION') {
     bet(g, p, action, now)
@@ -332,27 +337,27 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
 
   switch (action.type) {
     case 'DRAW': {
-      if (g.step !== 'DRAW') throw new GameError('Você já comprou nesta vez.')
-      if (now < g.holdUntil) throw new GameError('Aguarde: alguém pode pedir rebate.')
-      if (action.from !== 'pile' && action.from !== 'discard') throw new GameError('Compra inválida.')
+      if (g.step !== 'DRAW') throw new GameError('ALREADY_DREW')
+      if (now < g.holdUntil) throw new GameError('HOLD')
+      if (action.from !== 'pile' && action.from !== 'discard') throw new GameError('INVALID_DRAW')
       if (action.from === 'discard') {
         const top = g.discardPile.at(-1)
         if (top === undefined || !fitsHand(top, p.hand))
-          throw new GameError('Só pode comprar do lixo se a carta fechar um jogo.')
+          throw new GameError('DISCARD_RULE')
       }
       draw(g, p, action.from, now)
       break
     }
     case 'DISCARD':
-      if (g.step !== 'DISCARD') throw new GameError('Compre uma carta antes de descartar.')
-      if (!p.hand.includes(action.card)) throw new GameError('Essa carta não está na sua mão.')
+      if (g.step !== 'DISCARD') throw new GameError('DRAW_FIRST')
+      if (!p.hand.includes(action.card)) throw new GameError('NOT_IN_HAND')
       if (g.drawn!.from === 'discard' && g.drawn!.card === action.card)
-        throw new GameError('A carta comprada do lixo precisa ficar no jogo.')
+        throw new GameError('KEEP_DRAWN')
       discard(g, p, action.card, now)
       break
     case 'WIN': {
       const win = g.step === 'DISCARD' && findWin(p.hand)
-      if (!win) throw new GameError('Sua mão ainda não fecha três jogos.')
+      if (!win) throw new GameError('NOT_WINNING')
       if (win.rest !== null) {
         p.hand = p.hand.filter((c) => c !== win.rest)
         g.discardPile.push(win.rest)
@@ -361,7 +366,7 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
       break
     }
     default:
-      throw new GameError('O leilão já terminou.')
+      throw new GameError('AUCTION_OVER')
   }
   p.missed = 0
   return true

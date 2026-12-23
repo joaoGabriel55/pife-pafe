@@ -3,13 +3,11 @@ export type Card = number
 
 export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 export const SUITS = ['♥', '♦', '♣', '♠']
-const SUIT_NAMES = ['copas', 'ouros', 'paus', 'espadas']
 
 export const rankOf = (c: Card) => c % 13
 export const suitOf = (c: Card) => Math.floor((c % 52) / 13)
 export const isRed = (c: Card) => suitOf(c) < 2
 export const cardLabel = (c: Card) => `${RANKS[rankOf(c)]}${SUITS[suitOf(c)]}\uFE0E`
-export const cardName = (c: Card) => `${RANKS[rankOf(c)]} de ${SUIT_NAMES[suitOf(c)]}`
 
 export function isMeld(a: Card, b: Card, c: Card) {
   const ranks = [rankOf(a), rankOf(b), rankOf(c)].sort((x, y) => x - y)

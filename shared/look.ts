@@ -1,39 +1,41 @@
 interface Option {
-  label: string
   /** Primeira cor = principal; as outras são detalhes (flores da camisa). */
   colors?: string[]
 }
 
+/** Opções sem cor; os nomes ficam em `src/i18n.ts`. */
+const shapes = (n: number) => Array.from({ length: n }, (): Option => ({}))
+
 /** Tudo que dá para mudar no personagem. A opção 0 de cada item forma o modelo base, o Seu Zeca. */
 export const LOOKS = {
   skin: [
-    { label: 'Bronzeada', colors: ['#dc9a6c'] },
-    { label: 'Clara', colors: ['#f0bd97'] },
-    { label: 'Morena', colors: ['#c07f54'] },
-    { label: 'Parda', colors: ['#9c6240'] },
-    { label: 'Negra', colors: ['#784a30'] },
-    { label: 'Retinta', colors: ['#54321f'] },
+    { colors: ['#dc9a6c'] },
+    { colors: ['#f0bd97'] },
+    { colors: ['#c07f54'] },
+    { colors: ['#9c6240'] },
+    { colors: ['#784a30'] },
+    { colors: ['#54321f'] },
   ],
-  hair: [{ label: 'Penteado' }, { label: 'Só dos lados' }, { label: 'Crespo' }, { label: 'Coque' }, { label: 'Chanel' }, { label: 'Careca' }],
+  hair: shapes(6),
   hairColor: [
-    { label: 'Branco', colors: ['#f4f1ec'] },
-    { label: 'Grisalho', colors: ['#a9a6a8'] },
-    { label: 'Preto', colors: ['#3a3134'] },
-    { label: 'Castanho', colors: ['#7a4a2c'] },
-    { label: 'Ruivo', colors: ['#c4622d'] },
+    { colors: ['#f4f1ec'] },
+    { colors: ['#a9a6a8'] },
+    { colors: ['#3a3134'] },
+    { colors: ['#7a4a2c'] },
+    { colors: ['#c4622d'] },
   ],
-  face: [{ label: 'Lisa' }, { label: 'Bigode' }, { label: 'Barba' }],
+  face: shapes(3),
   shirt: [
-    { label: 'Creme', colors: ['#ece7cb', '#e2605a', '#f0a25c', '#6fa287'] },
-    { label: 'Turquesa', colors: ['#1fa3a0', '#ffb52e', '#fff0c9', '#0c6d74'] },
-    { label: 'Coral', colors: ['#ef7d5d', '#ffeede', '#ffd08a', '#c9503a'] },
-    { label: 'Marinho', colors: ['#2f5d9e', '#fff3d6', '#ffcf5a', '#1e3f74'] },
-    { label: 'Mata', colors: ['#1f8a5b', '#ff7a59', '#ffc145', '#0f5f43'] },
-    { label: 'Amarela', colors: ['#ffc94d', '#e8553f', '#fff6df', '#2f8f6b'] },
+    { colors: ['#ece7cb', '#e2605a', '#f0a25c', '#6fa287'] },
+    { colors: ['#1fa3a0', '#ffb52e', '#fff0c9', '#0c6d74'] },
+    { colors: ['#ef7d5d', '#ffeede', '#ffd08a', '#c9503a'] },
+    { colors: ['#2f5d9e', '#fff3d6', '#ffcf5a', '#1e3f74'] },
+    { colors: ['#1f8a5b', '#ff7a59', '#ffc145', '#0f5f43'] },
+    { colors: ['#ffc94d', '#e8553f', '#fff6df', '#2f8f6b'] },
   ],
-  glasses: [{ label: 'Nenhum' }, { label: 'De grau' }, { label: 'Escuros' }],
-  hat: [{ label: 'Nenhum' }, { label: 'De palha' }, { label: 'Boné' }],
-  jewel: [{ label: 'Nenhuma' }, { label: 'Colar e brincos' }],
+  glasses: shapes(3),
+  hat: shapes(3),
+  jewel: shapes(2),
 } satisfies Record<string, Option[]>
 
 export type LookKey = keyof typeof LOOKS

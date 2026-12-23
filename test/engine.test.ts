@@ -121,7 +121,7 @@ test('rebate: trava a compra, bate fora da vez', () => {
   third.hand = [...cs(READY), c('5H')]
   Object.assign(g, { step: 'DISCARD', drawn: { card: c('AD'), from: 'pile' } })
   apply(g, p.token, { type: 'DISCARD', card: c('AD') }, 1000)
-  assert.throws(() => apply(g, next.token, { type: 'DRAW', from: 'pile' }, 1500), /rebate/)
+  assert.throws(() => apply(g, next.token, { type: 'DRAW', from: 'pile' }, 1500), /HOLD/)
   assert.throws(() => apply(g, next.token, { type: 'REBATE' }, 1500))
   assert.ok(viewFor(g, third.token, 1500).can.rebate)
   apply(g, third.token, { type: 'REBATE' }, 1500)

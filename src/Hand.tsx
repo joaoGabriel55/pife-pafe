@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { arrange, type Card, cardName, isMeld } from '../shared/cards'
+import { arrange, type Card, isMeld } from '../shared/cards'
 import { cardUrl } from './cardArt'
 import { Arms } from './Hands'
+import { t } from './i18n'
 
 interface Props {
   cards: Card[]
@@ -34,7 +35,7 @@ export function Hand({ cards, drawn, selected, skin, onSelect }: Props) {
 
   return (
     <div className="hand-wrap">
-      <div className="hand" ref={box} role="group" aria-label="Sua mão" style={{ '--n': mine.length } as React.CSSProperties}>
+      <div className="hand" ref={box} role="group" aria-label={t.yourHand} style={{ '--n': mine.length } as React.CSSProperties}>
         <Arms skin={skin} layer="back" />
         {mine.map((card, i) => {
           const off = i - (mine.length - 1) / 2
@@ -44,7 +45,7 @@ export function Hand({ cards, drawn, selected, skin, onSelect }: Props) {
               type="button"
               className={`card${selected === card ? ' selected' : ''}${drawn === card ? ' drawn' : ''}${inMeld.has(card) ? ' meld' : ''}`}
               style={{ '--off': off, backgroundImage: `url(${cardUrl(card)})` } as React.CSSProperties}
-              aria-label={`${cardName(card)}${inMeld.has(card) ? ', em jogo' : ''}${drawn === card ? ', recém-comprada' : ''}`}
+              aria-label={[t.card(card), inMeld.has(card) && t.inMeld, drawn === card && t.justDrawn].filter(Boolean).join(', ')}
               aria-pressed={selected === card}
               onPointerDown={(e) => {
                 drag.current = { card, x: e.clientX, moved: false }
@@ -75,7 +76,7 @@ export function Hand({ cards, drawn, selected, skin, onSelect }: Props) {
         <Arms skin={skin} layer="front" />
       </div>
       <button type="button" className="ghost sort" onClick={() => setOrder(arrange(mine))}>
-        Organizar
+        {t.sort}
       </button>
     </div>
   )

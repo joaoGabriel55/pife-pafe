@@ -12,7 +12,33 @@ export type ClientMsg =
   | { t: 'act'; action: Action }
   | { t: 'ping' }
 
-export type ServerMsg = { t: 'state'; view: View } | { t: 'error'; msg: string; fatal?: boolean }
+export type ServerMsg = { t: 'state'; view: View } | { t: 'error'; code: ErrorCode; fatal?: boolean }
+
+export type ErrorCode =
+  | 'TABLE_NOT_FOUND'
+  | 'TABLE_BUSY'
+  | 'NAME_REQUIRED'
+  | 'SERVER'
+  | 'BET_RAISED'
+  | 'NOTHING_TO_CALL'
+  | 'ONE_RAISE'
+  | 'BET_LIMIT'
+  | 'AUCTION_OPEN'
+  | 'AUCTION_OVER'
+  | 'WATCHING'
+  | 'ALREADY_STARTED'
+  | 'NEED_PLAYERS'
+  | 'WAIT_ROUND'
+  | 'NO_REBATE'
+  | 'NOT_YOUR_TURN'
+  | 'ALREADY_DREW'
+  | 'HOLD'
+  | 'INVALID_DRAW'
+  | 'DISCARD_RULE'
+  | 'DRAW_FIRST'
+  | 'NOT_IN_HAND'
+  | 'KEEP_DRAWN'
+  | 'NOT_WINNING'
 
 export type PlayerStatus = 'ACTIVE' | 'FOLDED' | 'ELIMINATED'
 export type WinReason = 'BATIDA' | 'PIFE_DE_MAO' | 'REBATE' | 'WO'

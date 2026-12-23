@@ -1,19 +1,20 @@
 import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from 'react'
 import type { Card } from '../shared/cards'
-import { cardLabel, cardName } from '../shared/cards'
+import { cardLabel } from '../shared/cards'
 import { colorsOf, type Look } from '../shared/look'
 import type { Action, View } from '../shared/protocol'
 import { cardUrl } from './cardArt'
 import { Dresser } from './Dresser'
 import { Hand } from './Hand'
+import { LOCALE_NAMES, type Locale, setLocale, t, useLocale } from './i18n'
 import { seating } from './seats'
 import { invitedTo, savedName, useDayCycle, useGame } from './useGame'
 
 const Scene = lazy(() => import('./scene/Scene'))
 type Act = (a: Action) => void
-const palitos = (n: number) => `${n} palito${n === 1 ? '' : 's'}`
 
 export function App() {
+  useLocale() // trocar o idioma redesenha a partir daqui
   const game = useGame()
   const { view, act } = game
   const held = useHold(view)
@@ -52,7 +53,7 @@ export function App() {
       {view && view.status !== 'LOBBY' && <Board view={view} act={act} canDraw={canDraw} held={held} />}
       {view && !dressing && <TopBar view={view} leave={game.leave} dayCycle={dayCycle} toggleDay={toggleDay} />}
       <div className="toast" role="alert">
-        {game.error ? <p key={game.error.msg}>{game.error.msg}</p> : !game.online && view ? <p>Reconectando…</p> : null}
+        {game.error ? <p key={game.error.code}>{t.error[game.error.code]}</p> : !game.online && view ? <p>{t.reconnecting}</p> : null}
       </div>
     </>
   )
@@ -84,6 +85,7 @@ function Home({ joining, enter, dress }: { joining: boolean; enter: (name: strin
   const ready = name.trim() && !joining
   return (
     <main className="home">
+      <LocaleSelect />
       <h1>
         Pife-Pafe <span>Sunset</span>
       </h1>
@@ -94,11 +96,11 @@ function Home({ joining, enter, dress }: { joining: boolean; enter: (name: strin
         }}
       >
         <label>
-          Seu nome
+          {t.yourName}
           <input name="nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" required />
         </label>
         <label>
-          Código da mesa <small>deixe vazio para abrir uma nova</small>
+          {t.tableCode} <small>{t.codeHint}</small>
           <input
             name="mesa"
             className="code"
@@ -110,11 +112,21 @@ function Home({ joining, enter, dress }: { joining: boolean; enter: (name: strin
           />
         </label>
         <button className="primary" disabled={!ready}>
-          {joining ? 'Entrando…' : code ? 'Entrar na mesa' : 'Abrir mesa'}
+          {joining ? t.joining : code ? t.joinTable : t.openTable}
         </button>
-        <button type="button" onClick={dress}>Personagem</button>
+        <button type="button" onClick={dress}>{t.character}</button>
       </form>
     </main>
+  )
+}
+
+function LocaleSelect() {
+  return (
+    <select className="locale" aria-label={t.language} value={useLocale()} onChange={(e) => setLocale(e.target.value as Locale)}>
+      {(Object.keys(LOCALE_NAMES) as Locale[]).map((l) => (
+        <option key={l} value={l}>{LOCALE_NAMES[l]}</option>
+      ))}
+    </select>
   )
 }
 
@@ -140,12 +152,13 @@ function TopBar({ view, leave, dayCycle, toggleDay }: { view: View; leave: () =>
   return (
     <header className="top">
       <button type="button" className="ghost" onClick={share}>
-        {copied ? 'Link copiado' : <>Mesa <b>{view.code}</b></>}
+        {copied ? t.linkCopied : <>{t.table} <b>{view.code}</b></>}
       </button>
-      {view.status !== 'LOBBY' && <span className="round">Rodada {view.round}</span>}
+      {view.status !== 'LOBBY' && <span className="round">{t.round(view.round)}</span>}
       <span className="right">
+        {view.status === 'LOBBY' && <LocaleSelect />}
         {view.status !== 'LOBBY' && !asking && (
-          <button type="button" className="ghost day" aria-pressed={dayCycle} aria-label="Passagem do dia" title={dayCycle ? 'Passagem do dia ligada' : 'Sempre pôr do sol'} onClick={toggleDay}>
+          <button type="button" className="ghost day" aria-pressed={dayCycle} aria-label={t.dayCycle} title={dayCycle ? t.dayOn : t.dayOff} onClick={toggleDay}>
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M12 5a7 7 0 0 0 0 14z" fill="currentColor" />
               <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -154,7 +167,7 @@ function TopBar({ view, leave, dayCycle, toggleDay }: { view: View; leave: () =>
           </button>
         )}
         <button type="button" className={asking ? 'danger' : 'ghost'} onClick={() => (risky && !asking ? setAsking(true) : leave())}>
-          {asking ? 'Sair e perder os palitos?' : 'Sair'}
+          {asking ? t.leaveConfirm : t.leave}
         </button>
       </span>
     </header>
@@ -165,30 +178,30 @@ function Lobby({ view, act, sit, dress, dayCycle, toggleDay }: { view: View; act
   const n = view.players.length
   return (
     <main className="panel lobby">
-      <h2>Mesa {view.code}</h2>
+      <h2>{t.table} {view.code}</h2>
       <ol>
         {[0, 1, 2, 3].map((i) => (
           <li key={i} className={view.players[i] ? '' : 'empty'}>
-            {view.players[i]?.name ?? 'Cadeira livre'}
-            {view.players[i]?.id === view.you && view.you && <small> você</small>}
+            {view.players[i]?.name ?? t.freeSeat}
+            {view.players[i]?.id === view.you && view.you && <small> {t.you}</small>}
           </li>
         ))}
       </ol>
       {view.you ? (
         <button type="button" className="primary" disabled={n < 2} onClick={() => act({ type: 'START' })}>
-          {n < 2 ? 'Esperando mais alguém' : `Começar com ${n}`}
+          {n < 2 ? t.waiting : t.start(n)}
         </button>
       ) : (
         <button type="button" className="primary" disabled={n >= 4} onClick={sit}>
-          {n >= 4 ? 'Mesa cheia' : 'Sentar'}
+          {n >= 4 ? t.tableFull : t.sit}
         </button>
       )}
-      {view.you && <button type="button" onClick={dress}>Mudar personagem</button>}
+      {view.you && <button type="button" onClick={dress}>{t.changeCharacter}</button>}
       <label className="check">
         <input type="checkbox" checked={dayCycle} onChange={toggleDay} />
-        Passagem do dia, do meio-dia à madrugada
+        {t.dayOption}
       </label>
-      <p>Passe o código, ou toque em “Mesa {view.code}” no topo para copiar o link.</p>
+      <p>{t.shareHint(view.code)}</p>
     </main>
   )
 }
@@ -206,16 +219,6 @@ function Timer({ view }: { view: View }) {
   )
 }
 
-const EVENT: Record<string, (n?: number) => string> = {
-  CHECK: () => 'Mantém',
-  CALL: (n) => `Cobre ${n}`,
-  RAISE: (n) => `Sobe para ${n}`,
-  FOLD: () => 'Corre',
-  DRAW: () => 'Comprou',
-  DISCARD: () => 'Descartou',
-  LEAVE: () => 'Saiu',
-}
-
 function Board({ view, act, canDraw, held }: { view: View; act: Act; canDraw: boolean; held: boolean }) {
   const [picked, setPicked] = useState<Card | null>(null)
   const selected = picked !== null && view.hand.includes(picked) ? picked : null
@@ -225,7 +228,7 @@ function Board({ view, act, canDraw, held }: { view: View; act: Act; canDraw: bo
   return (
     <main className="board">
       {seating(view).map(({ player, slot }) => {
-        const said = view.event?.playerId === player.id && EVENT[view.event.kind]?.(view.event.amount)
+        const said = view.event?.playerId === player.id && t.event[view.event.kind]?.(view.event.amount)
         return (
           <section
             key={player.id}
@@ -235,11 +238,11 @@ function Board({ view, act, canDraw, held }: { view: View; act: Act; canDraw: bo
           >
             <div>
               <b>{player.name}</b>
-              {view.dealerId === player.id && <abbr title="Carteador">D</abbr>}
+              {view.dealerId === player.id && <abbr title={t.dealer}>D</abbr>}
             </div>
-            <span className="sticks">{palitos(player.matches)}</span>
-            {player.status === 'FOLDED' && <em>Correu</em>}
-            {player.status === 'ELIMINATED' && <em>Fora</em>}
+            <span className="sticks">{t.sticks(player.matches)}</span>
+            {player.status === 'FOLDED' && <em>{t.folded}</em>}
+            {player.status === 'ELIMINATED' && <em>{t.out}</em>}
             {player.status === 'ACTIVE' && said && <em key={view.v}>{said}</em>}
             {view.turnId === player.id && <Timer view={view} />}
           </section>
@@ -247,11 +250,11 @@ function Board({ view, act, canDraw, held }: { view: View; act: Act; canDraw: bo
       })}
       {!over && (
         <>
-          <span id="at-pot" className="tag pot">Pote {view.pot}</span>
+          <span id="at-pot" className="tag pot">{t.pot} {view.pot}</span>
           {view.phase !== 'AUCTION' && (
             <>
-              <span id="at-pile" className="tag">Monte {view.drawCount}</span>
-              <span id="at-discard" className="tag">Lixo{view.discardTop !== null && ` ${cardLabel(view.discardTop)}`}</span>
+              <span id="at-pile" className="tag">{t.pile} {view.drawCount}</span>
+              <span id="at-discard" className="tag">{t.discardPile}{view.discardTop !== null && ` ${cardLabel(view.discardTop)}`}</span>
             </>
           )}
         </>
@@ -282,35 +285,35 @@ interface ActionsProps {
 
 function Actions({ view, act, canDraw, held, selected, status }: ActionsProps) {
   const { can } = view
-  const name = view.players.find((p) => p.id === view.turnId)?.name
+  const name = view.players.find((p) => p.id === view.turnId)?.name ?? ''
 
   if (can.rebate)
     return (
       <>
-        <p>O descarte fecha a sua mão.</p>
+        <p>{t.rebateReady}</p>
         <button type="button" className="primary shout" onClick={() => act({ type: 'REBATE' })}>
-          Rebate!
+          {t.rebate}
         </button>
       </>
     )
-  if (!view.you || status !== 'ACTIVE') return <p>{view.you && status === 'FOLDED' ? 'Você correu desta mão.' : 'Você está assistindo.'}</p>
-  if (view.turnId !== view.you) return <p>{view.phase === 'AUCTION' ? `${name} decide a aposta.` : `Vez de ${name}.`}</p>
+  if (!view.you || status !== 'ACTIVE') return <p>{view.you && status === 'FOLDED' ? t.youFolded : t.watching}</p>
+  if (view.turnId !== view.you) return <p>{view.phase === 'AUCTION' ? t.deciding(name) : t.turnOf(name)}</p>
   if (view.phase === 'AUCTION') return <Auction key={view.round} view={view} act={act} />
-  if (held) return <p>Aguarde: alguém pode pedir rebate.</p>
+  if (held) return <p>{t.hold}</p>
   if (view.step === 'DRAW')
     return (
       <>
-        <p>Sua vez. Compre uma carta.</p>
+        <p>{t.yourTurn}</p>
         <button type="button" className="primary" disabled={!canDraw} onClick={() => act({ type: 'DRAW', from: 'pile' })}>
-          Do monte
+          {t.fromPile}
         </button>
         <button
           type="button"
           disabled={!canDraw || !can.takeDiscard}
-          title={can.takeDiscard ? undefined : 'Só pode comprar do lixo se a carta fechar um jogo'}
+          title={can.takeDiscard ? undefined : t.discardRule}
           onClick={() => act({ type: 'DRAW', from: 'discard' })}
         >
-          Do lixo{view.discardTop !== null && <span className="sr"> ({cardName(view.discardTop)})</span>}
+          {t.fromDiscard}{view.discardTop !== null && <span className="sr"> ({t.card(view.discardTop)})</span>}
         </button>
       </>
     )
@@ -318,10 +321,10 @@ function Actions({ view, act, canDraw, held, selected, status }: ActionsProps) {
     <>
       {can.win ? (
         <button type="button" className="primary shout" onClick={() => act({ type: 'WIN' })}>
-          Bater!
+          {t.win}
         </button>
       ) : (
-        <p>{selected === null ? 'Escolha uma carta para descartar.' : cardName(selected)}</p>
+        <p>{selected === null ? t.chooseDiscard : t.card(selected)}</p>
       )}
       <button
         type="button"
@@ -329,7 +332,7 @@ function Actions({ view, act, canDraw, held, selected, status }: ActionsProps) {
         disabled={selected === null}
         onClick={() => selected !== null && act({ type: 'DISCARD', card: selected })}
       >
-        Descartar
+        {t.discard}
       </button>
     </>
   )
@@ -342,24 +345,24 @@ function Auction({ view, act }: { view: View; act: Act }) {
   return (
     <>
       <p>
-        Aposta em {highestBet}
-        {can.toCall > 0 && `, faltam ${can.toCall}`}
+        {t.bet(highestBet)}
+        {can.toCall > 0 && t.missing(can.toCall)}
       </p>
       <button type="button" onClick={() => act({ type: 'FOLD' })}>
-        Correr
+        {t.fold}
       </button>
       <button type="button" className="primary" onClick={() => act({ type: can.toCall ? 'CALL' : 'CHECK' })}>
-        {can.toCall ? `Cobrir ${can.toCall}` : 'Manter'}
+        {can.toCall ? t.call(can.toCall) : t.check}
       </button>
       {can.raise && (
         <span className="raise">
-          <button type="button" aria-label="Menos um palito" disabled={to <= highestBet + 1} onClick={() => setWanted(to - 1)}>
+          <button type="button" aria-label={t.less} disabled={to <= highestBet + 1} onClick={() => setWanted(to - 1)}>
             −
           </button>
           <button type="button" onClick={() => act({ type: 'RAISE', to })}>
-            Subir para {to}
+            {t.raise(to)}
           </button>
-          <button type="button" aria-label="Mais um palito" disabled={to >= can.maxBet} onClick={() => setWanted(to + 1)}>
+          <button type="button" aria-label={t.more} disabled={to >= can.maxBet} onClick={() => setWanted(to + 1)}>
             +
           </button>
         </span>
@@ -368,36 +371,34 @@ function Auction({ view, act }: { view: View; act: Act }) {
   )
 }
 
-const REASON = { BATIDA: 'bateu', PIFE_DE_MAO: 'saiu com pife de mão', REBATE: 'bateu no rebate', WO: 'levou sem disputa' }
-
 function Settlement({ view, act }: { view: View; act: Act }) {
   const { result } = view
   const champion = view.status === 'GAME_OVER' ? view.players.find((p) => p.status !== 'ELIMINATED') : null
   const winner = view.players.find((p) => p.id === result?.winnerId)
   return (
     <section className="panel settlement" aria-live="polite">
-      <h2>{champion ? `${champion.name} é campeão da mesa` : `${winner?.name} ${result && REASON[result.reason]}`}</h2>
+      <h2>{champion ? t.champion(champion.name) : result && winner && t.won[result.reason](winner.name)}</h2>
       {result && result.melds.length > 0 && (
         <div className="melds">
           {result.melds.map((meld) => (
             <div key={meld[0]}>
               {meld.map((c) => (
-                <img key={c} src={cardUrl(c)} alt={cardName(c)} />
+                <img key={c} src={cardUrl(c)} alt={t.card(c)} />
               ))}
             </div>
           ))}
         </div>
       )}
-      <p>{champion ? `Terminou com ${palitos(champion.matches)}.` : result && `Recolheu ${palitos(result.amount)}.`}</p>
+      <p>{champion ? t.finishedWith(t.sticks(champion.matches)) : result && t.collected(t.sticks(result.amount))}</p>
       {champion ? (
         view.you && (
           <button type="button" className="primary" onClick={() => act({ type: 'START' })}>
-            Nova partida
+            {t.newGame}
           </button>
         )
       ) : (
         <div className="next">
-          Próxima rodada
+          {t.nextRound}
           <Timer view={view} />
         </div>
       )}

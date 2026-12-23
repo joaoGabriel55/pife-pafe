@@ -16,7 +16,7 @@
 html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .stage { position: fixed; inset: 0; background: linear-gradient(#5a4250, #e8752a 45%, #134a4a 46%, #2a1410); }
 
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button, .options label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 button {
   min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; cursor: pointer; white-space: nowrap;
@@ -48,6 +48,8 @@ h1, h2 { font-family: Shrikhand, serif; font-weight: 400; line-height: 1; text-w
 
 .top { position: fixed; inset: 0 0 auto; padding: max(12px, env(safe-area-inset-top)) 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; }
 .top button { pointer-events: auto; }
+.locale { min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; font-weight: 700; background: var(--wood); color: var(--lime); cursor: pointer; pointer-events: auto; }
+.home .locale { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); }
 .top .right { display: flex; gap: 8px; }
 .day { width: 44px; padding: 10px; }
 .day svg { display: block; width: 24px; height: 24px; }
@@ -73,7 +75,7 @@ h1, h2 { font-family: Shrikhand, serif; font-weight: 400; line-height: 1; text-w
 .options legend { padding: 0 0 3px; font-weight: 700; }
 .options label { position: relative; cursor: pointer; }
 .options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.chip span:not(.sr) { display: grid; place-items: center; min-height: 40px; padding: 0 13px; border-radius: 8px; background: var(--wood-2); }
+.chip span { display: grid; place-items: center; min-height: 40px; padding: 0 13px; border-radius: 8px; background: var(--wood-2); }
 .chip input:checked + span { background: var(--sun); color: var(--wood); font-weight: 700; }
 .swatch i { display: block; width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--wood); box-shadow: 0 0 0 2px transparent; }
 .swatch input:checked + i { box-shadow: 0 0 0 3px var(--sun); }

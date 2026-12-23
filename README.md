@@ -1,29 +1,51 @@
 # Pife-Pafe Sunset
 
-Pife de 2 a 4 jogadores em 3D, numa varanda de frente para o mar. React Three Fiber + WebSocket.
+Pife, a Brazilian card game, in 3D for 2 to 4 players on a seaside veranda. Built with React Three Fiber and WebSocket.
 
-## Rodar
+**Play: https://pife-pafe.vercel.app**
+
+![Card table on the veranda at sunset](docs/sunset.jpg)
+
+| Noon | Night |
+| --- | --- |
+| ![The table at noon](docs/noon.jpg) | ![The table at night, under the moon](docs/night.jpg) |
+
+| Character editor | Phone |
+| --- | --- |
+| ![Character editor](docs/character.jpg) | <img src="docs/mobile.jpg" alt="The game on a phone" width="260"> |
+
+- Each match starts at noon and runs through sunset, night and dawn, then loops. Players can turn this off.
+- Every player builds their own character before the game starts.
+- Works on desktop and on phones, upright or sideways.
+- Available in English, Spanish and Brazilian Portuguese.
+
+## Rules in short
+
+Everyone starts with 30 matchsticks and antes 2 per round. After a single betting round, players take turns drawing and discarding. The first to arrange nine cards into three melds (three of a kind in different suits, or a run of three in one suit) takes the pot. Run out of matchsticks and you are out; the last player left wins the table.
+
+## Run locally
 
     npm install
     npm run dev      # http://localhost:5173
     npm test
 
-Para testar sozinho, abra `?p=1`, `?p=2`… em abas diferentes: cada `p` é um jogador.
+To play against yourself, open `?p=1`, `?p=2`… in separate tabs: each `p` is a different player.
 
-## Publicar na Vercel
+## Deploy to Vercel
 
     npm i -g vercel
     vercel link
-    vercel integration add upstash   # ou outro Redis que forneça REDIS_URL (rediss://…)
+    vercel integration add upstash   # or any Redis that provides REDIS_URL (rediss://…)
     vercel deploy --prod
 
-`REDIS_URL` (ou `KV_URL`) é obrigatória em produção: as instâncias da função não compartilham memória.
-Sem ela, só o ambiente local funciona (estado em memória).
+`REDIS_URL` (or `KV_URL`) is required in production, because function instances do not share memory.
+Without it, only the local setup works (state is kept in memory).
 
-## Onde fica cada coisa
+## Where things are
 
-- `shared/cards.ts`: cartas, jogos e validação da batida
-- `server/engine.ts`: regras e fases da partida, sem rede
-- `server/store.ts`: Redis (gravação por versão + pub/sub) ou memória
-- `api/ws.ts`: função WebSocket da Vercel
-- `src/scene/`: varanda, mar, píer e mesa
+- `shared/cards.ts`: cards, melds and win checking
+- `server/engine.ts`: game rules and phases, with no networking
+- `server/store.ts`: Redis (versioned writes + pub/sub) or in-memory store
+- `api/ws.ts`: Vercel WebSocket function
+- `src/i18n.ts`: every text in the interface, per language
+- `src/scene/`: veranda, sea, characters and table
