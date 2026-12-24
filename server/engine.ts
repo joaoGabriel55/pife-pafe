@@ -1,7 +1,8 @@
 import { randomBytes, randomInt } from 'node:crypto'
-import { type Card, findWin, fitsHand } from '../shared/cards.js'
-import { cleanLook, LOOK_KEYS, type Look } from '../shared/look.js'
-import { type Action, type ErrorCode, type GameEvent, type PlayerStatus, type Result, ROUND_LIMITS, type View, type WinReason } from '../shared/protocol.js'
+import { type Card, findWin } from '../shared/cards.js'
+import { cleanLook, LOOK_KEYS, type Look, randomLook } from '../shared/look.js'
+import { type Action, BOT_LEVELS, type BotLevel, type ErrorCode, type GameEvent, type PlayerStatus, type Result, ROUND_LIMITS, type View, type WinReason } from '../shared/protocol.js'
+import { botAction } from './bot.js'
 
 export const MAX_PLAYERS = 4
 const INITIAL_MATCHES = 30
@@ -13,6 +14,9 @@ const REBATE_MS = 5_000
 const SETTLEMENT_MS = 10_000
 const DEAL_MS = 2_000
 const MAX_MISSED = 3
+const BOT_MS = 1_500
+const BOT_REBATE_MS = 3_000 // dentro do REBATE_MS, com folga para uma pessoa pedir antes
+const BOT_NAMES = ['Tião', 'Cida', 'Zeca']
 
 /** A mensagem é um código; quem traduz é o cliente. */
 export class GameError extends Error {
@@ -26,6 +30,7 @@ export interface Player {
   token: string // segredo do cliente: nunca sai do servidor
   name: string
   look: Look
+  bot: BotLevel | null
   matches: number
   bet: number
   status: PlayerStatus
@@ -46,11 +51,14 @@ export interface Game {
   pot: number
   stake: number
   canSitOut: boolean
+  untimed: boolean
   maxRounds: number
   dealer: number
   turn: number | null
   step: View['step']
   deadline: number | null
+  /** Quando o próximo bot joga; null se não há bot para jogar. */
+  botAt: number | null
   holdUntil: number
   drawPile: Card[]
   discardPile: Card[]
@@ -62,8 +70,8 @@ export interface Game {
 }
 
 export const newGame = (code: string): Game => ({
-  v: 0, code, status: 'LOBBY', phase: 'AUCTION', round: 0, startedAt: null, pot: 0, stake: 0, canSitOut: false, maxRounds: 10, dealer: 0, turn: null,
-  step: 'DRAW', deadline: null, holdUntil: 0, drawPile: [], discardPile: [], discarder: null, drawn: null,
+  v: 0, code, status: 'LOBBY', phase: 'AUCTION', round: 0, startedAt: null, pot: 0, stake: 0, canSitOut: false, untimed: false, maxRounds: 10, dealer: 0, turn: null,
+  step: 'DRAW', deadline: null, botAt: null, holdUntil: 0, drawPile: [], discardPile: [], discarder: null, drawn: null,
   players: [], result: null, event: null,
 })
 
@@ -76,6 +84,8 @@ function shuffle(cards: Card[]) {
 }
 
 const active = (g: Game) => g.players.filter((p) => p.status === 'ACTIVE')
+/** Quem manda na mesa: a primeira pessoa sentada. */
+const owner = (g: Game) => g.players.find((p) => !p.bot)
 const alive = (g: Game) => g.players.filter((p) => p.status !== 'ELIMINATED')
 const toCall = (g: Game, p: Player) => Math.min(g.stake - p.bet, p.matches)
 /** Teto: o que o jogador ativo mais pobre consegue pagar. */
@@ -96,6 +106,13 @@ function pay(g: Game, p: Player, amount: number) {
   g.pot += n
 }
 
+function seat(g: Game, token: string, name: string, look: Look, bot: BotLevel | null) {
+  g.players.push({
+    id: randomBytes(4).toString('hex'), token, name, look, bot, matches: INITIAL_MATCHES, bet: 0, status: 'ACTIVE',
+    hand: [], acted: false, missed: 0, gone: false,
+  })
+}
+
 /** Senta o jogador; quem não couber (ou chegar no meio) assiste. Devolve true se mudou algo. */
 export function join(g: Game, token: string, name: string, rawLook?: unknown): boolean {
   const look = cleanLook(rawLook)
@@ -114,10 +131,7 @@ export function join(g: Game, token: string, name: string, rawLook?: unknown): b
     return true
   }
   if (g.status !== 'LOBBY' || g.players.length >= MAX_PLAYERS) return false
-  g.players.push({
-    id: randomBytes(4).toString('hex'), token, name, look, matches: INITIAL_MATCHES, bet: 0, status: 'ACTIVE',
-    hand: [], acted: false, missed: 0, gone: false,
-  })
+  seat(g, token, name, look, null)
   return true
 }
 
@@ -239,7 +253,23 @@ function forfeit(g: Game, p: Player, now: number) {
   else beginTurn(g, nextSeat(g, g.turn!, (q) => q.status === 'ACTIVE')!, now)
 }
 
+/** O bot que joga agora, se houver: quem pode pedir rebate passa na frente. */
+function nextBot(g: Game): Player | undefined {
+  if (g.status !== 'IN_PROGRESS' || g.turn === null) return
+  const snatcher = g.phase === 'PLAYER_TURN' && g.step === 'DRAW' && g.players.find((p) => p.bot && canRebate(g, p))
+  return snatcher || (g.players[g.turn].bot ? g.players[g.turn] : undefined)
+}
+
+function botTime(g: Game, now: number): number | null {
+  const bot = nextBot(g)
+  if (!bot) return null
+  if (g.phase === 'PLAYER_TURN' && g.step === 'DRAW' && canRebate(g, bot)) return now + BOT_REBATE_MS
+  return Math.max(now, g.holdUntil) + BOT_MS + (g.event?.kind === 'DEAL' ? DEAL_MS : 0)
+}
+
 function tick(g: Game, now: number): boolean {
+  const bot = nextBot(g)
+  if (bot && now >= (g.botAt ?? 0)) return perform(g, bot.token, botAction(bot.bot!, viewFor(g, bot.token, now), g.discardPile), now)
   if (g.status !== 'IN_PROGRESS' || g.deadline === null || now < g.deadline) return false
   if (g.phase === 'SETTLEMENT') {
     g.dealer = nextSeat(g, g.dealer, (p) => p.status !== 'ELIMINATED')!
@@ -280,6 +310,15 @@ function bet(g: Game, p: Player, action: Action, now: number) {
 
 /** Aplica uma ação. Muta `g`; devolve false se nada mudou; lança GameError se for ilegal. */
 export function apply(g: Game, token: string, action: Action, now: number): boolean {
+  const changed = perform(g, token, action, now)
+  if (changed) {
+    g.botAt = botTime(g, now)
+    if (g.untimed && g.turn !== null && !g.players[g.turn].bot) g.deadline = null
+  }
+  return changed
+}
+
+function perform(g: Game, token: string, action: Action, now: number): boolean {
   if (action.type === 'TICK') return tick(g, now)
   const p = g.players.find((q) => q.token === token)
   if (!p) throw new GameError('WATCHING')
@@ -295,11 +334,20 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
     return true
   }
 
-  if (action.type === 'SIT_OUT' || action.type === 'MAX_ROUNDS') {
+  if (action.type === 'SIT_OUT' || action.type === 'UNTIMED' || action.type === 'MAX_ROUNDS' || action.type === 'ADD_BOT' || action.type === 'REMOVE_BOT') {
     if (g.status !== 'LOBBY') throw new GameError('ALREADY_STARTED')
-    if (g.players[0] !== p) throw new GameError('OWNER_ONLY') // quem abriu a mesa; se sair, o seguinte
+    if (owner(g) !== p) throw new GameError('OWNER_ONLY') // quem abriu a mesa; se sair, o seguinte
     if (action.type === 'SIT_OUT') g.canSitOut = action.on === true
-    else if (ROUND_LIMITS.includes(action.rounds)) g.maxRounds = action.rounds
+    else if (action.type === 'UNTIMED') g.untimed = action.on === true
+    else if (action.type === 'ADD_BOT') {
+      if (!BOT_LEVELS.includes(action.level) || g.players.length >= MAX_PLAYERS) return false
+      const name = BOT_NAMES.find((n) => g.players.every((q) => q.name !== n)) ?? 'Bot'
+      seat(g, randomBytes(16).toString('hex'), name, randomLook(), action.level)
+    } else if (action.type === 'REMOVE_BOT') {
+      const kept = g.players.filter((q) => !q.bot || q.id !== action.id)
+      if (kept.length === g.players.length) return false
+      g.players = kept
+    } else if (ROUND_LIMITS.includes(action.rounds)) g.maxRounds = action.rounds
     else return false
     return true
   }
@@ -310,7 +358,7 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
       const seated = g.players
         .filter((q) => !q.gone)
         .map((q) => ({ ...q, matches: INITIAL_MATCHES, bet: 0, status: 'ACTIVE' as const, hand: [], missed: 0 }))
-      Object.assign(g, newGame(g.code), { v: g.v, players: seated, canSitOut: g.canSitOut, maxRounds: g.maxRounds })
+      Object.assign(g, newGame(g.code), { v: g.v, players: seated, canSitOut: g.canSitOut, untimed: g.untimed, maxRounds: g.maxRounds })
       return true
     }
     if (g.players.length < 2) throw new GameError('NEED_PLAYERS')
@@ -345,11 +393,7 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
       if (g.step !== 'DRAW') throw new GameError('ALREADY_DREW')
       if (now < g.holdUntil) throw new GameError('HOLD')
       if (action.from !== 'pile' && action.from !== 'discard') throw new GameError('INVALID_DRAW')
-      if (action.from === 'discard') {
-        const top = g.discardPile.at(-1)
-        if (top === undefined || !fitsHand(top, p.hand))
-          throw new GameError('DISCARD_RULE')
-      }
+      if (action.from === 'discard' && g.discardPile.length === 0) throw new GameError('INVALID_DRAW')
       draw(g, p, action.from, now)
       break
     }
@@ -378,12 +422,13 @@ export function apply(g: Game, token: string, action: Action, now: number): bool
 }
 
 const MINUTE = 60
-/** Segundos que a mesa ainda fica guardada sem nenhuma jogada; 0 = todos saíram, apagar já. */
+/** Segundos que a mesa ainda fica guardada sem nenhuma jogada; 0 = todas as pessoas saíram, apagar já. */
 export function keepFor(g: Game): number {
-  if (g.players.every((p) => p.gone)) return 0
+  if (g.players.every((p) => p.gone || p.bot)) return 0
   if (g.status === 'GAME_OVER') return 5 * MINUTE // tempo de ver o placar e pedir nova partida
   // Com alguém conectado, os prazos geram gravação a cada poucos segundos: 10 min parada é mesa abandonada.
-  if (g.status === 'IN_PROGRESS') return 10 * MINUTE
+  // Sem prazo não há essas gravações: a pessoa pode só estar pensando.
+  if (g.status === 'IN_PROGRESS') return (g.untimed ? 60 : 10) * MINUTE
   return 60 * MINUTE // lobby esperando amigos
 }
 
@@ -393,18 +438,20 @@ export function viewFor(g: Game, token: string, now: number): View {
   const playing = g.status === 'IN_PROGRESS'
   const drawing = playing && g.phase === 'PLAYER_TURN' && g.step === 'DRAW'
   const top = g.discardPile.at(-1) ?? null
+  const wake = Math.min(g.deadline ?? Infinity, g.botAt ?? Infinity)
   const cap = active(g).length ? maxBet(g) : 0
   return {
     v: g.v, code: g.code, you: me?.id ?? null, status: g.status, phase: g.phase, round: g.round, pot: g.pot,
     elapsedMs: g.startedAt ? now - g.startedAt : null,
-    stake: g.stake, canSitOut: g.canSitOut, maxRounds: g.maxRounds, step: g.step,
+    stake: g.stake, canSitOut: g.canSitOut, untimed: !!g.untimed, maxRounds: g.maxRounds, step: g.step,
     dealerId: g.status === 'LOBBY' ? null : (g.players[g.dealer]?.id ?? null),
     turnId: g.turn === null ? null : g.players[g.turn].id,
     remainingMs: g.deadline === null ? null : Math.max(0, g.deadline - now),
+    wakeMs: wake === Infinity ? null : Math.max(0, wake - now),
     holdMs: Math.max(0, g.holdUntil - now),
     drawCount: g.drawPile.length, discardTop: top, discardCount: g.discardPile.length,
-    players: g.players.map(({ id, name, look, matches, bet, status, hand }) => ({
-      id, name, look, matches, bet, status, handCount: hand.length,
+    players: g.players.map(({ id, name, look, bot, matches, bet, status, hand }) => ({
+      id, name, look, bot, matches, bet, status, handCount: hand.length,
     })),
     hand: me?.hand ?? [],
     drawn: myTurn && g.drawn ? g.drawn.card : null,
@@ -412,7 +459,7 @@ export function viewFor(g: Game, token: string, now: number): View {
       toCall: me ? Math.max(0, toCall(g, me)) : 0,
       maxBet: cap,
       openBet: playing && g.phase === 'AUCTION' && myTurn && g.stake === 0,
-      takeDiscard: drawing && myTurn && top !== null && fitsHand(top, me!.hand),
+      takeDiscard: drawing && myTurn && top !== null,
       win: playing && g.phase === 'PLAYER_TURN' && g.step === 'DISCARD' && myTurn && !!findWin(me!.hand),
       rebate: drawing && !!me && canRebate(g, me),
     },

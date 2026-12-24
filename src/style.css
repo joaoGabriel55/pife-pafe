@@ -68,6 +68,11 @@ h1, h2 { font-family: Shrikhand, serif; font-weight: 400; line-height: 1; text-w
 .lobby li { padding: 10px 14px; border-radius: 8px; background: var(--felt); font-weight: 700; }
 .lobby li.empty { background: var(--wood-2); font-weight: 500; opacity: .75; }
 .lobby li small { font-weight: 500; opacity: .85; }
+.lobby li { position: relative; }
+.lobby .remove { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 44px; min-height: 0; height: 100%; padding: 0; background: none; color: inherit; font-size: 1.4rem; }
+.bots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.bots span { grid-column: 1 / -1; }
+.bots button { padding: 0 6px; }
 .lobby p { font-size: .95rem; line-height: 1.4; }
 .lobby select { margin-left: auto; background: var(--wood-2); }
 .lobby select:disabled { cursor: not-allowed; }

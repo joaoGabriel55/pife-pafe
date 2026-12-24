@@ -46,10 +46,6 @@ export function findWin(hand: Card[], mustUse?: Card): { melds: Card[][]; rest: 
   return null
 }
 
-/** A carta fecha algum jogo com duas cartas da mão? (condição para comprar do lixo) */
-export const fitsHand = (card: Card, hand: Card[]) =>
-  hand.some((a, i) => hand.some((b, j) => j > i && isMeld(card, a, b)))
-
 /** Ordena a mão: jogos prontos primeiro, o resto por naipe e valor. */
 export function arrange(hand: Card[]): Card[] {
   const sorted = [...hand].sort((a, b) => suitOf(a) - suitOf(b) || rankOf(a) - rankOf(b))

@@ -170,13 +170,13 @@ export function useGame() {
     }
   }, [enter])
 
-  // O servidor não mantém relógio: qualquer cliente avisa que o prazo venceu e ele confere.
+  // O servidor não mantém relógio: qualquer cliente avisa que o prazo venceu ou que um bot deve jogar e ele confere.
   useEffect(() => {
-    if (view?.remainingMs == null) return
+    if (view?.wakeMs == null) return
     let id = setTimeout(function fire() {
       act({ type: 'TICK' })
       id = setTimeout(fire, 2000)
-    }, view.remainingMs + 150)
+    }, view.wakeMs + 150)
     return () => clearTimeout(id)
   }, [view, act])
 

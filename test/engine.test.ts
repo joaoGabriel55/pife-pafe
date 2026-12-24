@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { apply, type Game, join, keepFor, newGame, viewFor } from '../server/engine.js'
+import { progress } from '../server/bot.js'
 import { memoryStore } from '../server/store.js'
 import { cleanLook } from '../shared/look.js'
+import type { BotLevel } from '../shared/protocol.js'
 import { arrange, findWin, isMeld, RANKS } from '../shared/cards.js'
 
 const c = (s: string, copy = 0) => {
@@ -142,17 +144,17 @@ test('pife de mão: leva o pote depois das apostas', () => {
   assert.equal(g.players[1].matches, 34)
 })
 
-test('lixo: só se fechar jogo, e a carta não volta', () => {
+test('lixo: qualquer carta serve, mas ela não volta na mesma vez', () => {
   const g = toPlay(2)
   const p = g.players[g.turn!]
   p.hand = cs(JUNK)
-  g.discardPile = [c('10D')]
-  assert.throws(() => apply(g, p.token, { type: 'DRAW', from: 'discard' }, 0))
-  p.hand[0] = c('QD')
+  g.discardPile = []
+  assert.throws(() => apply(g, p.token, { type: 'DRAW', from: 'discard' }, 0), /INVALID_DRAW/)
+  g.discardPile = [c('10D')] // não fecha jogo com nada da mão
   apply(g, p.token, { type: 'DRAW', from: 'discard' }, 0)
   assert.throws(() => apply(g, p.token, { type: 'DISCARD', card: c('10D') }, 0))
   assert.throws(() => apply(g, p.token, { type: 'WIN' }, 0))
-  apply(g, p.token, { type: 'DISCARD', card: c('QD') }, 0)
+  apply(g, p.token, { type: 'DISCARD', card: c('AH') }, 0)
   assert.equal(p.hand.length, 9)
 })
 
@@ -212,7 +214,7 @@ test('simulação: partidas inteiras conservam cartas e palitos', () => {
       else if (g.phase === 'AUCTION')
         apply(g, token, can.openBet ? { type: 'BET', amount: i % 3 ? 1 : can.maxBet } : { type: i % 4 ? 'CALL' : 'FOLD' }, now)
       else if (rebater) apply(g, rebater, { type: 'REBATE' }, now)
-      else if (g.step === 'DRAW') apply(g, token, { type: 'DRAW', from: can.takeDiscard ? 'discard' : 'pile' }, now)
+      else if (g.step === 'DRAW') apply(g, token, { type: 'DRAW', from: can.takeDiscard && i % 3 === 0 ? 'discard' : 'pile' }, now)
       else if (can.win) apply(g, token, { type: 'WIN' }, now)
       else apply(g, token, { type: 'DISCARD', card: hand.findLast((x) => x !== g.drawn!.card)! }, now)
       assert.equal(total(g), n * 30)
@@ -266,4 +268,105 @@ test('mesa encerrada: some do banco quando todos saem, inclusive quem foi elimin
   assert.ok(await store.get('ABCDE'))
   await act(() => apply(g, 'a', { type: 'LEAVE' }, 0))
   assert.equal(await store.get('ABCDE'), null)
+})
+
+/** Só bots jogando, movidos por TICK; o humano `a` abre a mesa e sai do sorteio como eliminado. */
+function botMatch(levels: BotLevel[]) {
+  const g = newGame('ABCDE')
+  join(g, 'a', 'A')
+  for (const level of levels) apply(g, 'a', { type: 'ADD_BOT', level }, 0)
+  apply(g, 'a', { type: 'SIT_OUT', on: true }, 0)
+  apply(g, 'a', { type: 'START' }, 0)
+  let now = 0
+  apply(g, 'a', { type: 'LEAVE' }, now)
+  for (let i = 0; g.status === 'IN_PROGRESS'; i++) {
+    assert.ok(i < 20_000, 'partida não termina')
+    assert.ok(g.phase === 'SETTLEMENT' || g.botAt !== null, 'bot parado')
+    now += viewFor(g, 'a', now).wakeMs!
+    assert.ok(apply(g, '', { type: 'TICK' }, now))
+    assert.equal(new Set(cards(g)).size, cards(g).length)
+    assert.ok(g.players.every((p) => !p.bot || p.missed === 0))
+  }
+  assert.equal(total(g), 30 * (levels.length + 1))
+  return g
+}
+
+test('bots: só quem abriu a mesa põe e tira, e a mesa some quando as pessoas saem', () => {
+  const g = newGame('ABCDE')
+  join(g, 'a', 'A')
+  assert.equal(apply(g, 'a', { type: 'ADD_BOT', level: 'x' as BotLevel }, 0), false)
+  apply(g, 'a', { type: 'ADD_BOT', level: 'hard' }, 0)
+  join(g, 'b', 'B')
+  assert.throws(() => apply(g, 'b', { type: 'ADD_BOT', level: 'easy' }, 0), /OWNER_ONLY/)
+  assert.equal(apply(g, 'a', { type: 'REMOVE_BOT', id: g.players[2].id }, 0), false) // gente não se tira
+  apply(g, 'a', { type: 'LEAVE' }, 0)
+  apply(g, 'b', { type: 'ADD_BOT', level: 'easy' }, 0) // o bot na primeira cadeira não vira dono
+  apply(g, 'b', { type: 'REMOVE_BOT', id: g.players[0].id }, 0)
+  assert.deepEqual(g.players.map((p) => p.bot), [null, 'easy'])
+  assert.ok(keepFor(g) > 0)
+  apply(g, 'b', { type: 'LEAVE' }, 0)
+  assert.equal(keepFor(g), 0)
+})
+
+test('bots: rebate dá tempo para uma pessoa pedir antes', () => {
+  const g = newGame('ABCDE')
+  join(g, 'a', 'A')
+  join(g, 'b', 'B')
+  apply(g, 'a', { type: 'ADD_BOT', level: 'medium' }, 0)
+  apply(g, 'a', { type: 'START' }, 0)
+  Object.assign(g, { phase: 'PLAYER_TURN', step: 'DISCARD', turn: 0, stake: 1, pot: 3, drawn: { card: c('5H'), from: 'pile' } })
+  g.players[0].hand = [...cs(JUNK).slice(0, 8), c('5H'), c('AD')]
+  g.players[1].hand = cs(JUNK)
+  g.players[2].hand = cs(`${READY} 4C`)
+  apply(g, 'a', { type: 'DISCARD', card: c('AD') }, 1000)
+  assert.equal(apply(g, '', { type: 'TICK' }, 3999), false)
+  assert.ok(apply(g, '', { type: 'TICK' }, 4000))
+  assert.equal(g.result!.reason, 'REBATE')
+  assert.equal(g.result!.winnerId, g.players[2].id)
+})
+
+test('bots: partidas inteiras sem jogada ilegal, e a dificuldade maior ganha mais', () => {
+  assert.equal(progress(cs(`${READY} AD`)), 6)
+  assert.equal(progress(cs(`${READY} 5H`)), 5)
+  botMatch(['easy', 'medium', 'hard'])
+  const wins = (strong: BotLevel, weak: BotLevel) =>
+    Array.from({ length: 20 }, () => botMatch([strong, weak])).filter((g) => g.players[1].matches > g.players[2].matches).length
+  assert.ok(wins('medium', 'easy') > 10)
+})
+
+test('sem prazo: a pessoa joga quando quiser, mas bots e acerto seguem andando', () => {
+  const g = newGame('ABCDE')
+  join(g, 'a', 'A')
+  join(g, 'b', 'B')
+  assert.throws(() => apply(g, 'b', { type: 'UNTIMED', on: true }, 0), /OWNER_ONLY/)
+  apply(g, 'b', { type: 'LEAVE' }, 0)
+  apply(g, 'a', { type: 'ADD_BOT', level: 'medium' }, 0)
+  apply(g, 'a', { type: 'UNTIMED', on: true }, 0)
+  apply(g, 'a', { type: 'START' }, 0)
+  assert.equal(keepFor(g), 3600)
+  let now = 0
+  if (g.players[g.turn!].bot) apply(g, '', { type: 'TICK' }, (now = g.botAt!))
+  else {
+    assert.equal(viewFor(g, 'a', 0).remainingMs, null)
+    assert.equal(apply(g, '', { type: 'TICK' }, 1e9), false)
+    apply(g, 'a', { type: 'BET', amount: 1 }, 0)
+  }
+  // o bot descarta e a vez passa para a pessoa
+  const bot = g.players.findIndex((p) => p.bot)
+  Object.assign(g, { phase: 'PLAYER_TURN', step: 'DISCARD', turn: bot, stake: 1, pot: 2, result: null, holdUntil: 0, discardPile: [], drawn: { card: c('5H'), from: 'pile' } })
+  g.players[1 - bot].hand = cs(JUNK)
+  g.players[bot].hand = [...cs(JUNK).slice(0, 9), c('5H')]
+  g.botAt = now
+  assert.ok(apply(g, '', { type: 'TICK' }, now))
+  assert.equal(viewFor(g, 'a', now).wakeMs, null)
+  assert.equal(apply(g, '', { type: 'TICK' }, now + 1e9), false)
+  assert.equal(g.players[1 - bot].missed, 0)
+  // a pessoa joga e o bot continua sozinho
+  apply(g, 'a', { type: 'DRAW', from: 'pile' }, now)
+  assert.equal(g.deadline, null)
+  g.players[1 - bot].hand = [...cs(`${READY} AD`), c('5H', 1)]
+  apply(g, 'a', { type: 'WIN' }, now)
+  assert.equal(g.phase, 'SETTLEMENT')
+  assert.ok(apply(g, '', { type: 'TICK' }, g.deadline!))
+  assert.equal(g.round, 2)
 })

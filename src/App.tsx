@@ -2,7 +2,7 @@ import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from '
 import type { Card } from '../shared/cards'
 import { cardLabel } from '../shared/cards'
 import { colorsOf, type Look } from '../shared/look'
-import { type Action, ROUND_LIMITS, type View } from '../shared/protocol'
+import { type Action, BOT_LEVELS, ROUND_LIMITS, type View } from '../shared/protocol'
 import { cardUrl } from './cardArt'
 import { Dresser } from './Dresser'
 import { Hand } from './Hand'
@@ -190,18 +190,33 @@ function TopBar({ view, leave, dayCycle, toggleDay, music, toggleMusic }: { view
 
 function Lobby({ view, act, sit, dress, dayCycle, toggleDay }: { view: View; act: Act; sit: () => void; dress: () => void } & DayProps) {
   const n = view.players.length
-  const owner = !!view.you && view.players[0]?.id === view.you
+  const owner = !!view.you && view.players.find((p) => !p.bot)?.id === view.you
   return (
     <main className="panel lobby">
       <h2>{t.table} {view.code}</h2>
       <ol>
-        {[0, 1, 2, 3].map((i) => (
-          <li key={i} className={view.players[i] ? '' : 'empty'}>
-            {view.players[i]?.name ?? t.freeSeat}
-            {view.players[i]?.id === view.you && view.you && <small> {t.you}</small>}
-          </li>
-        ))}
+        {[0, 1, 2, 3].map((i) => {
+          const p = view.players[i]
+          return (
+            <li key={i} className={p ? '' : 'empty'}>
+              {p?.name ?? t.freeSeat}
+              {p && p.id === view.you && <small> {t.you}</small>}
+              {p?.bot && <small> bot, {t.botLevel[p.bot].toLowerCase()}</small>}
+              {p?.bot && owner && (
+                <button type="button" className="remove" aria-label={t.removeBot(p.name)} onClick={() => act({ type: 'REMOVE_BOT', id: p.id })}>×</button>
+              )}
+            </li>
+          )
+        })}
       </ol>
+      {owner && n < 4 && (
+        <div className="bots" role="group" aria-label={t.addBot}>
+          <span>{t.addBot}</span>
+          {BOT_LEVELS.map((level) => (
+            <button key={level} type="button" onClick={() => act({ type: 'ADD_BOT', level })}>{t.botLevel[level]}</button>
+          ))}
+        </div>
+      )}
       {view.you ? (
         <button type="button" className="primary" disabled={n < 2} onClick={() => act({ type: 'START' })}>
           {n < 2 ? t.waiting : t.start(n)}
@@ -224,6 +239,15 @@ function Lobby({ view, act, sit, dress, dayCycle, toggleDay }: { view: View; act
           onChange={(e) => act({ type: 'SIT_OUT', on: e.target.checked })}
         />
         {t.sitOutOption}
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={view.untimed}
+          disabled={!owner}
+          onChange={(e) => act({ type: 'UNTIMED', on: e.target.checked })}
+        />
+        {t.untimedOption}
       </label>
       <label className="check">
         {t.roundsOption}
@@ -356,7 +380,6 @@ function Actions({ view, act, canDraw, held, selected, status }: ActionsProps) {
         <button
           type="button"
           disabled={!canDraw || !can.takeDiscard}
-          title={can.takeDiscard ? undefined : t.discardRule}
           onClick={() => act({ type: 'DRAW', from: 'discard' })}
         >
           {t.fromDiscard}{view.discardTop !== null && <span className="sr"> ({t.card(view.discardTop)})</span>}

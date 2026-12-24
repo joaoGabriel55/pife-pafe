@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { type Card, RANKS, rankOf, suitOf } from '../shared/cards'
 import type { LookKey } from '../shared/look'
-import type { ErrorCode, WinReason } from '../shared/protocol'
+import type { BotLevel, ErrorCode, WinReason } from '../shared/protocol'
 import type { Mood } from './reactions'
 
 const some = (one: string, many: string) => (n: number) => `${n} ${n === 1 ? one : many}`
@@ -34,12 +34,16 @@ const pt = {
   musicOn: 'Música ligada',
   musicOff: 'Música desligada',
   sitOutOption: 'Permitir ficar de fora da rodada (3 ou mais jogadores)',
+  untimedOption: 'Jogar sem limite de tempo',
   roundsOption: 'Rodadas da partida',
   noLimit: 'Sem limite',
   leave: 'Sair',
   leaveConfirm: 'Sair e perder os palitos?',
 
   freeSeat: 'Cadeira livre',
+  addBot: 'Adicionar bot',
+  removeBot: (name: string) => `Tirar ${name}`,
+  botLevel: { easy: 'Fácil', medium: 'Média', hard: 'Difícil' } as Record<BotLevel, string>,
   you: 'você',
   waiting: 'Esperando mais alguém',
   start: (n: number) => `Começar com ${n}`,
@@ -69,7 +73,6 @@ const pt = {
   yourTurn: 'Sua vez. Compre uma carta.',
   fromPile: 'Do monte',
   fromDiscard: 'Do lixo',
-  discardRule: 'Só pode comprar do lixo se a carta fechar um jogo',
   win: 'Bater!',
   chooseDiscard: 'Escolha uma carta para descartar.',
   discard: 'Descartar',
@@ -133,7 +136,6 @@ const pt = {
     ALREADY_DREW: 'Você já comprou nesta vez.',
     HOLD: 'Aguarde: alguém pode pedir rebate.',
     INVALID_DRAW: 'Compra inválida.',
-    DISCARD_RULE: 'Só pode comprar do lixo se a carta fechar um jogo.',
     DRAW_FIRST: 'Compre uma carta antes de descartar.',
     NOT_IN_HAND: 'Essa carta não está na sua mão.',
     KEEP_DRAWN: 'A carta comprada do lixo precisa ficar no jogo.',
@@ -168,12 +170,16 @@ const en: typeof pt = {
   musicOn: 'Music is on',
   musicOff: 'Music is off',
   sitOutOption: 'Allow sitting out a round (3 or more players)',
+  untimedOption: 'No time limit for turns',
   roundsOption: 'Rounds per game',
   noLimit: 'No limit',
   leave: 'Leave',
   leaveConfirm: 'Leave and lose your sticks?',
 
   freeSeat: 'Free seat',
+  addBot: 'Add a bot',
+  removeBot: (name) => `Remove ${name}`,
+  botLevel: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
   you: 'you',
   waiting: 'Waiting for someone else',
   start: (n) => `Start with ${n}`,
@@ -203,7 +209,6 @@ const en: typeof pt = {
   yourTurn: 'Your turn. Draw a card.',
   fromPile: 'From deck',
   fromDiscard: 'From discards',
-  discardRule: 'You can only take a discard that completes a meld',
   win: 'Go out!',
   chooseDiscard: 'Choose a card to discard.',
   discard: 'Discard',
@@ -263,7 +268,6 @@ const en: typeof pt = {
     ALREADY_DREW: 'You already drew this turn.',
     HOLD: 'Hold on: someone may snatch the discard.',
     INVALID_DRAW: 'Invalid draw.',
-    DISCARD_RULE: 'You can only take a discard that completes a meld.',
     DRAW_FIRST: 'Draw a card before discarding.',
     NOT_IN_HAND: 'That card is not in your hand.',
     KEEP_DRAWN: 'A card taken from the discards must stay in your hand.',
@@ -298,12 +302,16 @@ const es: typeof pt = {
   musicOn: 'Música activada',
   musicOff: 'Música desactivada',
   sitOutOption: 'Permitir no jugar una ronda (3 o más jugadores)',
+  untimedOption: 'Jugar sin límite de tiempo',
   roundsOption: 'Rondas de la partida',
   noLimit: 'Sin límite',
   leave: 'Salir',
   leaveConfirm: '¿Salir y perder tus fósforos?',
 
   freeSeat: 'Silla libre',
+  addBot: 'Agregar un bot',
+  removeBot: (name) => `Quitar a ${name}`,
+  botLevel: { easy: 'Fácil', medium: 'Media', hard: 'Difícil' },
   you: 'tú',
   waiting: 'Esperando a alguien más',
   start: (n) => `Empezar con ${n}`,
@@ -333,7 +341,6 @@ const es: typeof pt = {
   yourTurn: 'Tu turno. Roba una carta.',
   fromPile: 'Del mazo',
   fromDiscard: 'Del descarte',
-  discardRule: 'Solo puedes tomar un descarte que complete un juego',
   win: '¡Cerrar!',
   chooseDiscard: 'Elige una carta para descartar.',
   discard: 'Descartar',
@@ -393,7 +400,6 @@ const es: typeof pt = {
     ALREADY_DREW: 'Ya robaste en este turno.',
     HOLD: 'Espera: alguien puede llevarse el descarte.',
     INVALID_DRAW: 'Robo inválido.',
-    DISCARD_RULE: 'Solo puedes tomar un descarte que complete un juego.',
     DRAW_FIRST: 'Roba una carta antes de descartar.',
     NOT_IN_HAND: 'Esa carta no está en tu mano.',
     KEEP_DRAWN: 'La carta tomada del descarte debe quedarse en tu mano.',
