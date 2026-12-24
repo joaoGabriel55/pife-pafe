@@ -370,3 +370,19 @@ test('sem prazo: a pessoa joga quando quiser, mas bots e acerto seguem andando',
   assert.ok(apply(g, '', { type: 'TICK' }, g.deadline!))
   assert.equal(g.round, 2)
 })
+
+test('cenário: só quem abriu a mesa escolhe, no lobby, e a escolha vale na revanche', () => {
+  const g = newGame('ABCDE')
+  join(g, 'a', 'A')
+  join(g, 'b', 'B')
+  assert.equal(viewFor(g, 'b', 0).place, 'hillside')
+  assert.throws(() => apply(g, 'b', { type: 'PLACE', place: 'beachfront' }, 0), /OWNER_ONLY/)
+  assert.equal(apply(g, 'a', { type: 'PLACE', place: 'lua' as never }, 0), false)
+  apply(g, 'a', { type: 'PLACE', place: 'beachfront' }, 0)
+  assert.equal(viewFor(g, 'b', 0).place, 'beachfront')
+  apply(g, 'a', { type: 'START' }, 0)
+  assert.throws(() => apply(g, 'a', { type: 'PLACE', place: 'hillside' }, 0), /ALREADY_STARTED/)
+  g.status = 'GAME_OVER'
+  apply(g, 'a', { type: 'START' }, 0)
+  assert.equal(viewFor(g, 'b', 0).place, 'beachfront')
+})

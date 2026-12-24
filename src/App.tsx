@@ -2,7 +2,7 @@ import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from '
 import type { Card } from '../shared/cards'
 import { cardLabel } from '../shared/cards'
 import { colorsOf, type Look } from '../shared/look'
-import { type Action, BOT_LEVELS, ROUND_LIMITS, type View } from '../shared/protocol'
+import { type Action, BOT_LEVELS, type Place, PLACES, ROUND_LIMITS, type View } from '../shared/protocol'
 import { cardUrl } from './cardArt'
 import { Dresser } from './Dresser'
 import { Hand } from './Hand'
@@ -32,7 +32,7 @@ export function App() {
       <div className="stage">
         <SceneGuard>
           <Suspense>
-            <Scene view={view} act={act} canDraw={canDraw} dressing={dressing} dayCycle={dayCycle} />
+            <Scene view={view} act={act} canDraw={canDraw} dressing={dressing} dayCycle={dayCycle} place={view?.place ?? PLACES[0]} />
           </Suspense>
         </SceneGuard>
       </div>
@@ -111,6 +111,8 @@ function Home({ joining, enter, dress }: { joining: boolean; enter: (name: strin
             maxLength={5}
             minLength={5}
             autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
           />
         </label>
         <button className="primary" disabled={!ready}>
@@ -248,6 +250,19 @@ function Lobby({ view, act, sit, dress, dayCycle, toggleDay }: { view: View; act
           onChange={(e) => act({ type: 'UNTIMED', on: e.target.checked })}
         />
         {t.untimedOption}
+      </label>
+      <label className="check">
+        {t.placeOption}
+        <select
+          className="locale"
+          value={view.place}
+          disabled={!owner}
+          onChange={(e) => act({ type: 'PLACE', place: e.target.value as Place })}
+        >
+          {PLACES.map((p) => (
+            <option key={p} value={p}>{t.placeName[p]}</option>
+          ))}
+        </select>
       </label>
       <label className="check">
         {t.roundsOption}

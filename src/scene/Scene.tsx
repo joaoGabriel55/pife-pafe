@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import { type DirectionalLight, type HemisphereLight, MathUtils, type PerspectiveCamera, PMREMGenerator, type PointLight, Vector3 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { Look } from '../../shared/look'
-import type { Action, View } from '../../shared/protocol'
+import type { Action, Place, View } from '../../shared/protocol'
 import { seatPoint, type Slot } from '../seats'
 import { advance, day } from './day'
+import { Hillside } from './Hillside'
 import { Seascape } from './Seascape'
 import { DISCARD, FELT_Y, Model, PILE, POT, Table } from './Table'
 import { reducedMotion } from './util'
@@ -140,13 +141,14 @@ function SoftLight() {
 /** Tela de toque: celular ou tablet, com menos folga de GPU. */
 const coarse = matchMedia('(pointer: coarse)').matches
 
-export default function Scene(props: { view: View | null; act: (a: Action) => void; canDraw: boolean; dressing: Look | null; dayCycle: boolean }) {
+export default function Scene(props: { view: View | null; act: (a: Action) => void; canDraw: boolean; dressing: Look | null; dayCycle: boolean; place: Place }) {
   return (
     <Canvas shadows dpr={[1, coarse ? 1.5 : 1.75]} camera={{ position: [0, 1.75, 1.7], fov: 52, near: 0.1, far: 1000 }} aria-hidden>
       <Rig seated={!!props.view} dressing={!!props.dressing} />
       <DayLight view={props.view} on={props.dayCycle && !props.dressing} />
       <SoftLight />
-      <Seascape />
+      <Seascape place={props.place} />
+      {props.place === 'hillside' && <Hillside />}
       <Veranda />
       {props.dressing ? <Model look={props.dressing} /> : <Table {...props} />}
     </Canvas>

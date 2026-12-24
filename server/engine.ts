@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { type Card, findWin } from '../shared/cards.js'
 import { cleanLook, LOOK_KEYS, type Look, randomLook } from '../shared/look.js'
-import { type Action, BOT_LEVELS, type BotLevel, type ErrorCode, type GameEvent, type PlayerStatus, type Result, ROUND_LIMITS, type View, type WinReason } from '../shared/protocol.js'
+import { type Action, BOT_LEVELS, type BotLevel, type ErrorCode, type GameEvent, type Place, PLACES, type PlayerStatus, type Result, ROUND_LIMITS, type View, type WinReason } from '../shared/protocol.js'
 import { botAction } from './bot.js'
 
 export const MAX_PLAYERS = 4
@@ -52,6 +52,7 @@ export interface Game {
   stake: number
   canSitOut: boolean
   untimed: boolean
+  place: Place
   maxRounds: number
   dealer: number
   turn: number | null
@@ -70,7 +71,7 @@ export interface Game {
 }
 
 export const newGame = (code: string): Game => ({
-  v: 0, code, status: 'LOBBY', phase: 'AUCTION', round: 0, startedAt: null, pot: 0, stake: 0, canSitOut: false, untimed: false, maxRounds: 10, dealer: 0, turn: null,
+  v: 0, code, status: 'LOBBY', phase: 'AUCTION', round: 0, startedAt: null, pot: 0, stake: 0, canSitOut: false, untimed: false, place: PLACES[0], maxRounds: 10, dealer: 0, turn: null,
   step: 'DRAW', deadline: null, botAt: null, holdUntil: 0, drawPile: [], discardPile: [], discarder: null, drawn: null,
   players: [], result: null, event: null,
 })
@@ -334,12 +335,15 @@ function perform(g: Game, token: string, action: Action, now: number): boolean {
     return true
   }
 
-  if (action.type === 'SIT_OUT' || action.type === 'UNTIMED' || action.type === 'MAX_ROUNDS' || action.type === 'ADD_BOT' || action.type === 'REMOVE_BOT') {
+  if (action.type === 'SIT_OUT' || action.type === 'UNTIMED' || action.type === 'MAX_ROUNDS' || action.type === 'PLACE' || action.type === 'ADD_BOT' || action.type === 'REMOVE_BOT') {
     if (g.status !== 'LOBBY') throw new GameError('ALREADY_STARTED')
     if (owner(g) !== p) throw new GameError('OWNER_ONLY') // quem abriu a mesa; se sair, o seguinte
     if (action.type === 'SIT_OUT') g.canSitOut = action.on === true
     else if (action.type === 'UNTIMED') g.untimed = action.on === true
-    else if (action.type === 'ADD_BOT') {
+    else if (action.type === 'PLACE') {
+      if (!PLACES.includes(action.place)) return false
+      g.place = action.place
+    } else if (action.type === 'ADD_BOT') {
       if (!BOT_LEVELS.includes(action.level) || g.players.length >= MAX_PLAYERS) return false
       const name = BOT_NAMES.find((n) => g.players.every((q) => q.name !== n)) ?? 'Bot'
       seat(g, randomBytes(16).toString('hex'), name, randomLook(), action.level)
@@ -358,7 +362,7 @@ function perform(g: Game, token: string, action: Action, now: number): boolean {
       const seated = g.players
         .filter((q) => !q.gone)
         .map((q) => ({ ...q, matches: INITIAL_MATCHES, bet: 0, status: 'ACTIVE' as const, hand: [], missed: 0 }))
-      Object.assign(g, newGame(g.code), { v: g.v, players: seated, canSitOut: g.canSitOut, untimed: g.untimed, maxRounds: g.maxRounds })
+      Object.assign(g, newGame(g.code), { v: g.v, players: seated, canSitOut: g.canSitOut, untimed: g.untimed, place: g.place, maxRounds: g.maxRounds })
       return true
     }
     if (g.players.length < 2) throw new GameError('NEED_PLAYERS')
@@ -443,7 +447,7 @@ export function viewFor(g: Game, token: string, now: number): View {
   return {
     v: g.v, code: g.code, you: me?.id ?? null, status: g.status, phase: g.phase, round: g.round, pot: g.pot,
     elapsedMs: g.startedAt ? now - g.startedAt : null,
-    stake: g.stake, canSitOut: g.canSitOut, untimed: !!g.untimed, maxRounds: g.maxRounds, step: g.step,
+    stake: g.stake, canSitOut: g.canSitOut, untimed: !!g.untimed, place: g.place ?? PLACES[0], maxRounds: g.maxRounds, step: g.step,
     dealerId: g.status === 'LOBBY' ? null : (g.players[g.dealer]?.id ?? null),
     turnId: g.turn === null ? null : g.players[g.turn].id,
     remainingMs: g.deadline === null ? null : Math.max(0, g.deadline - now),

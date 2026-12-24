@@ -1,15 +1,17 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
-import { BackSide, type Matrix4, MeshBasicMaterial, ShaderMaterial, Shape } from 'three'
+import { BackSide, type Matrix4, MeshBasicMaterial, ShaderMaterial, Shape, Vector2 } from 'three'
+import type { Place } from '../../shared/protocol'
 import { Instances } from './Instances'
 import { Bush, Palm } from './Plants'
 import { day } from './day'
 import { beam, matrix, reducedMotion, seeded } from './util'
 
-export const SEA_Y = -3.6
+/** Nível do mar à beira-mar; a paisagem é desenhada nele e desce no cenário da ladeira. */
+const SEA_Y = -3.6
 // `value` aponta para os objetos de `day`, que mudam no lugar
 const uniforms = {
-  uTime: { value: 0 }, uStars: { value: 0 }, uSun: { value: day.body },
+  uTime: { value: 0 }, uStars: { value: 0 }, uSwell: { value: new Vector2() }, uShore: { value: 0 }, uSun: { value: day.body },
   uLow: { value: day.low }, uMid: { value: day.mid }, uTop: { value: day.top }, uHalo: { value: day.halo }, uCore: { value: day.core },
   uDisc: { value: day.disc }, uCloud: { value: day.cloud }, uCloudSun: { value: day.cloudSun }, uRim: { value: day.rim },
   uDeep: { value: day.deep }, uShallow: { value: day.shallow }, uSpec: { value: day.spec }, uFoam: { value: day.foam }, uHaze: { value: day.haze },
@@ -49,7 +51,7 @@ void main(){
   #include <colorspace_fragment>
 }`
 
-const SEA = /* glsl */ `${NOISE} varying vec3 vWorld;
+const SEA = /* glsl */ `${NOISE} varying vec3 vWorld; uniform vec2 uSwell; uniform float uShore;
 float wave(vec2 p){ float t=uTime;
   return fbm(p*vec2(.16,.34)+vec2(t*.10,-t*.34))*1.5 + fbm(p*vec2(.7,1.3)-vec2(t*.35,t*.6))*.42; }
 // ondulação longa que rola do horizonte para a praia; 1 = crista
@@ -57,7 +59,7 @@ float swell(vec2 p){ return pow(.5+.5*sin(p.y*.42 - uTime*1.15 + sin(p.x*.05+uTi
 void main(){
   vec3 v = cameraPosition - vWorld; float dist = length(v); v /= dist;
   vec2 p = vWorld.xz; float e = .05 + dist*.004;
-  float near = 1.-smoothstep(60.,190.,dist);
+  float near = 1.-smoothstep(uSwell.x,uSwell.y,dist);
   float roll = swell(p)*near;
   float h = wave(p) + roll*.16;
   float calm = 1./(1.+dist*.010);
@@ -72,7 +74,7 @@ void main(){
   c += uShallow*.38*roll;
   c = mix(c, uFoam*1.15, smoothstep(.72,.80,roll)*smoothstep(.53,.57,fbm(p*vec2(.35,1.1)-vec2(0.,uTime*.45)))*.6);
   // espuma onde a água encontra a areia
-  float shore = vWorld.z + 17. + sin(p.x*.21)*1.2 + sin(uTime*.8+p.x*.08)*2.;
+  float shore = vWorld.z + uShore + sin(p.x*.21)*1.2 + sin(uTime*.8+p.x*.08)*2.;
   float foam = smoothstep(-3.2,0.,shore)*smoothstep(.50,.55,fbm(p*1.6+uTime*.12)+.12*sin(shore*2.4-uTime));
   c = mix(c, uFoam, foam*.7);
   c = mix(c, uHaze, smoothstep(120.,420.,dist)*.4);
@@ -84,7 +86,7 @@ void main(){
 const skyMaterial = new ShaderMaterial({ side: BackSide, depthWrite: false, vertexShader: VERT, fragmentShader: SKY, uniforms })
 const seaMaterial = new ShaderMaterial({ vertexShader: VERT, fragmentShader: SEA, uniforms })
 
-function SkyAndSea() {
+function SkyAndSea({ y }: { y: number }) {
   useFrame((_, dt) => {
     uniforms.uStars.value = day.stars
     if (!reducedMotion) uniforms.uTime.value += Math.min(dt, 0.1)
@@ -94,7 +96,7 @@ function SkyAndSea() {
       <mesh frustumCulled={false} material={skyMaterial}>
         <sphereGeometry args={[900, 32, 24]} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, SEA_Y, -420]} material={seaMaterial}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, y, -420]} material={seaMaterial}>
         <planeGeometry args={[1700, 810]} />
       </mesh>
     </>
@@ -237,12 +239,40 @@ function Pier() {
   )
 }
 
-export function Seascape() {
+/** No alto da ladeira o mar fica mais baixo, e a outra margem vai para longe para sobrar mais água. */
+const HILL_SEA_Y = -14
+const FAR = 2
+const RISE = 2.2
+
+export function Seascape({ place }: { place: Place }) {
+  const high = place === 'hillside'
+  uniforms.uSwell.value.set(high ? 150 : 60, high ? 330 : 190)
+  uniforms.uShore.value = high ? 118 : 17
   return (
     <>
-      <SkyAndSea />
-      <FarShore />
-      <Pier />
+      <SkyAndSea y={high ? HILL_SEA_Y : SEA_Y} />
+      <group position-y={high ? HILL_SEA_Y - SEA_Y * RISE : 0} scale={high ? [FAR, RISE, FAR] : [1, 1, 1]}>
+        <FarShore />
+      </group>
+      <group position={high ? [0, HILL_SEA_Y - SEA_Y, -86] : [0, 0, 0]}>
+        <Pier />
+      </group>
+      {high ? (
+        <mesh rotation-x={-Math.PI / 2 - 0.06} position={[0, HILL_SEA_Y + 0.35, -112]}>
+          <planeGeometry args={[320, 22]} />
+          <meshStandardMaterial color="#f0bd7c" roughness={1} />
+        </mesh>
+      ) : (
+        <Beach />
+      )}
+    </>
+  )
+}
+
+/** Areia e plantas logo abaixo da varanda, no cenário à beira-mar. */
+function Beach() {
+  return (
+    <>
       <mesh rotation-x={-Math.PI / 2 + 0.05} position={[0, SEA_Y + 0.12, -2.5]} receiveShadow>
         <planeGeometry args={[220, 30]} />
         <meshStandardMaterial color="#f0bd7c" roughness={1} />

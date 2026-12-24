@@ -7,12 +7,17 @@ export const ROUND_LIMITS = [5, 10, 20, 0]
 export const BOT_LEVELS = ['easy', 'medium', 'hard'] as const
 export type BotLevel = (typeof BOT_LEVELS)[number]
 
+/** Cenários da mesa; o primeiro é o padrão. */
+export const PLACES = ['hillside', 'beachfront'] as const
+export type Place = (typeof PLACES)[number]
+
 export type Action =
   | { type: 'START' | 'CALL' | 'FOLD' | 'WIN' | 'REBATE' | 'LEAVE' | 'TICK' }
   | { type: 'BET'; amount: number }
   | { type: 'SIT_OUT'; on: boolean }
   | { type: 'UNTIMED'; on: boolean }
   | { type: 'MAX_ROUNDS'; rounds: number }
+  | { type: 'PLACE'; place: Place }
   | { type: 'ADD_BOT'; level: BotLevel }
   | { type: 'REMOVE_BOT'; id: string }
   | { type: 'DRAW'; from: 'pile' | 'discard' }
@@ -97,6 +102,8 @@ export interface View {
   canSitOut: boolean
   /** Regra da mesa: as pessoas jogam sem prazo. */
   untimed: boolean
+  /** Cenário escolhido por quem abriu a mesa. */
+  place: Place
   dealerId: string | null
   turnId: string | null
   step: 'DRAW' | 'DISCARD'
