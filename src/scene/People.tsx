@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { BufferGeometry, CanvasTexture, CatmullRomCurve3, Float32BufferAttribute, type Group, LatheGeometry, MathUtils, SphereGeometry, SRGBColorSpace, Vector2, Vector3 } from 'three'
-import { colorsOf, type Look } from '../../shared/look'
+import { BufferGeometry, CanvasTexture, CatmullRomCurve3, Float32BufferAttribute, type Group, LatheGeometry, MathUtils, SphereGeometry, SRGBColorSpace, type Texture, Vector2, Vector3 } from 'three'
+import { colorsOf, isWoman, type Look } from '../../shared/look'
 import { Fan, gripOf, REST, toBody } from './Fan'
 import { drawFace, FACE_SIZE, type Mood } from './face'
 import { Limb, rbox, Toon } from './toon'
@@ -66,13 +66,27 @@ const shirtMap = (colors: string[], skin: string) =>
       }
     }
   })
+/** Vestido de alças: ombros à mostra acima do decote reto. */
+const dressMap = (colors: string[], skin: string) =>
+  paint(1024, 512, (g, rnd) => {
+    flowers(g, rnd, colors, 110)
+    g.fillStyle = skin
+    g.fillRect(0, 0, 1024, 205)
+    g.fillStyle = colors[0]
+    for (const x of [100, 412, 612, 924]) g.fillRect(x - 17, 0, 34, 207)
+    g.fillStyle = colors[3]
+    g.fillRect(0, 203, 1024, 9)
+  })
 const clothMap = (colors: string[]) => paint(256, 256, (g, rnd) => flowers(g, rnd, colors, 17))
 
-const TORSO = (() => {
-  const outline = [[0.176, -0.05], [0.18, 0.04], [0.174, 0.16], [0.18, 0.28], [0.172, 0.355], [0.125, 0.415], [0.07, 0.445], [0.045, 0.45]]
+/** Tronco torneado a partir do contorno [raio, altura]. */
+const torso = (outline: [number, number][]) => {
   const curve = new CatmullRomCurve3(outline.map(([r, y]) => new Vector3(r, y, 0)))
   return new LatheGeometry(curve.getPoints(24).map((p) => new Vector2(p.x, p.y)), 40)
-})()
+}
+const TORSO = torso([[0.176, -0.05], [0.18, 0.04], [0.174, 0.16], [0.18, 0.28], [0.172, 0.355], [0.125, 0.415], [0.07, 0.445], [0.045, 0.45]])
+/** Com cintura. */
+const TORSO_WOMAN = torso([[0.184, -0.05], [0.178, 0.04], [0.136, 0.15], [0.17, 0.27], [0.158, 0.355], [0.115, 0.415], [0.066, 0.445], [0.045, 0.45]])
 
 /** Cabeça comprida de queixo marcado. `puff` afasta a superfície; recebe a direção e o ângulo a partir do rosto. */
 function skull(puff?: (y: number, a: number) => number) {
@@ -121,6 +135,8 @@ const SWEPT = shell([[0, 0.79], [0.55, 0.74], [1, 0.42], [1.25, -0.06], [1.42, -
 const SIDES = shell([[0, 1.5], [1.12, 1.5], [1.2, -0.06], [1.42, -0.06], [1.6, 0.3], [1.85, -0.35], [3.2, -0.55]], (y, a) => lerp(1.13, 0.92, smoothstep(y, 0.38, 0.62)) + locks(y, a))
 const FULL = shell([[0, 0.56], [0.8, 0.5], [1.15, 0.1], [1.42, 0], [1.6, 0.28], [1.85, -0.35], [3.2, -0.55]], (y, a) => 1.12 + locks(y, a))
 const BOB = shell([[0, 0.55], [0.75, 0.42], [1.05, 0], [1.2, -0.7], [3.2, -0.8]], (y, a) => 1.13 + 0.17 * smoothstep(-y, -0.2, 0.6) + locks(y, a))
+/** Comprido, repartido na testa; o que cai nas costas é outra malha. */
+const LONG = shell([[0, 0.66], [0.5, 0.55], [0.95, 0.2], [1.2, -0.6], [3.2, -0.9]], (y, a) => 1.13 + 0.1 * smoothstep(-y, -0.2, 0.6) + locks(y, a))
 const BEARD = shell([[0, -0.66], [0.35, -0.62], [0.6, -0.34], [1, -0.16], [1.3, 0], [1.5, -0.1], [1.7, -1.3], [3.2, -1.3]], (y, a) => 1.09 + 0.05 * smoothstep(-y, 0.5, 1) + 0.014 * Math.sin(a * 22), true)
 
 const CURLS = (() => {
@@ -138,10 +154,21 @@ const CURLS = (() => {
 })()
 
 function Hair({ look, color }: { look: Look; color: string }) {
-  const shape = [SWEPT, SIDES, null, FULL, BOB, null][look.hair]
+  const long = isWoman(look) && look.hair === 0
+  const shape = long ? LONG : [SWEPT, SIDES, null, FULL, BOB, null][look.hair]
   return (
     <>
       {shape && <Toon geometry={shape} color={color} />}
+      {long && (
+        <>
+          <Toon position={[0, -0.16, -0.095]} scale={[0.14, 0.2, 0.06]} color={color}>
+            <sphereGeometry args={[1, 28, 20]} />
+          </Toon>
+          {[-1, 1].map((s) => (
+            <Limb key={s} a={[s * 0.125, -0.07, -0.03]} b={[s * 0.115, -0.25, 0.03]} r={0.034} color={color} />
+          ))}
+        </>
+      )}
       {look.hair === 2 &&
         CURLS.filter(({ at }) => !look.hat || at[1] < 0.07).map(({ at, r }, i) => (
           <Toon key={i} position={at} color={color}>
@@ -214,7 +241,7 @@ function Glasses({ dark }: { dark: boolean }) {
 }
 
 /** Traços do rosto numa textura só, redesenhada quando a expressão muda ou o olho pisca. */
-function Face({ mood, brow, seed }: { mood: Mood; brow: string; seed: number }) {
+function Face({ mood, brow, seed, woman }: { mood: Mood; brow: string; seed: number; woman: boolean }) {
   const map = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 512
@@ -227,10 +254,10 @@ function Face({ mood, brow, seed }: { mood: Mood; brow: string; seed: number }) 
   const drawn = useRef('')
   useFrame(({ clock }) => {
     const blink = !reducedMotion && (clock.elapsedTime + seed * 1.7) % 3.7 < 0.13
-    const key = `${mood}${blink}${brow}`
+    const key = `${mood}${blink}${brow}${woman}`
     if (key === drawn.current) return
     drawn.current = key
-    drawFace((map.image as HTMLCanvasElement).getContext('2d')!, mood, blink, brow)
+    drawFace((map.image as HTMLCanvasElement).getContext('2d')!, mood, blink, brow, woman)
     map.needsUpdate = true
   })
   return (
@@ -302,11 +329,21 @@ function Forearm({ s, skin, cards }: { s: number; skin: string; cards: number })
   )
 }
 
-function Legs({ s, skin }: { s: number; skin: string }) {
+/** Saia de quem está sentada: cobre o colo e, se longa, desce até o tornozelo. */
+function Skirt({ long, ...cloth }: { long: boolean; map?: Texture; color?: string }) {
+  return (
+    <>
+      <Toon geometry={rbox(0.42, 0.2, 0.44, 0.09)} position={[0, 0.035, 0.13]} {...cloth} />
+      {long && <Toon geometry={rbox(0.42, 0.5, 0.17, 0.08)} position={[0, -0.13, 0.335]} {...cloth} />}
+    </>
+  )
+}
+
+function Legs({ s, skin, shorts }: { s: number; skin: string; shorts: boolean }) {
   const x = s * 0.125
   return (
     <>
-      <Limb a={[s * 0.09, 0.02, 0]} b={[x, 0.03, 0.31]} r={0.088} r2={0.086} color="#b79c6c" />
+      {shorts && <Limb a={[s * 0.09, 0.02, 0]} b={[x, 0.03, 0.31]} r={0.088} r2={0.086} color="#b79c6c" />}
       <Limb a={[s * 0.115, 0.03, 0.2]} b={[x, 0.02, 0.35]} r={0.05} color={skin} />
       <Limb a={[x, 0, 0.36]} b={[x, -0.41, 0.33]} r={0.037} color={skin} />
       {/* chinelo de dedo */}
@@ -331,7 +368,10 @@ export function Person({ look, mood, active, seed, cards }: PersonProps) {
   const [skin] = colorsOf('skin', look)
   const [hair] = colorsOf('hairColor', look)
   const colors = colorsOf('shirt', look)
-  const shirt = useMemo(() => shirtMap(colors, skin), [colors, skin])
+  const woman = isWoman(look)
+  const outfit = woman ? look.outfit : 0
+  const dress = outfit >= 2
+  const shirt = useMemo(() => (dress ? dressMap : shirtMap)(colors, skin), [colors, skin, dress])
   const cloth = useMemo(() => clothMap(colors), [colors])
   useEffect(() => () => shirt.dispose(), [shirt])
   useEffect(() => () => cloth.dispose(), [cloth])
@@ -348,21 +388,29 @@ export function Person({ look, mood, active, seed, cards }: PersonProps) {
 
   return (
     <group ref={body} position-y={0.5}>
-      <Toon geometry={TORSO} scale={[1.1, 1, 0.76]} map={shirt} />
+      <Toon geometry={woman ? TORSO_WOMAN : TORSO} scale={[1.1, 1, 0.76]} map={shirt} />
       <Limb a={[0, 0.41, -0.005]} b={[0, 0.54, 0.01]} r={0.054} color={skin} />
+      {/* key: o material não troca cor lisa por textura depois de montado */}
+      {outfit > 0 && <Skirt key={outfit} long={outfit === 3} {...(dress ? { map: cloth } : { color: colors[3] })} />}
       {/* gola */}
-      {[-1, 1].map((s) => (
+      {!dress && [-1, 1].map((s) => (
         <Toon key={s} geometry={rbox(0.05, 0.12, 0.014, 0.006)} position={[s * 0.066, 0.412, 0.078]} rotation={[-0.72, s * 0.5, s * 0.5]} color={colors[0]} />
       ))}
       {[-1, 1].map((s) => (
         <group key={s}>
-          <Limb a={[s * 0.165, 0.335, 0]} b={[s * 0.262, 0.19, 0.055]} r={0.066} r2={0.08} map={cloth} />
-          <Toon position={[s * 0.165, 0.337, 0]} map={cloth}>
-            <sphereGeometry args={[0.066, 18, 14]} />
-          </Toon>
+          {dress ? (
+            <Limb a={[s * 0.16, 0.335, 0]} b={[s * 0.24, 0.22, 0.045]} r={0.047} color={skin} />
+          ) : (
+            <>
+              <Limb a={[s * 0.165, 0.335, 0]} b={[s * 0.262, 0.19, 0.055]} r={0.066} r2={0.08} map={cloth} />
+              <Toon position={[s * 0.165, 0.337, 0]} map={cloth}>
+                <sphereGeometry args={[0.066, 18, 14]} />
+              </Toon>
+            </>
+          )}
           <Limb a={[s * 0.22, 0.25, 0.03]} b={[s * 0.283, 0.155, 0.075]} r={0.041} color={skin} />
           <Forearm s={s} skin={skin} cards={cards} />
-          <Legs s={s} skin={skin} />
+          <Legs s={s} skin={skin} shorts={!outfit} />
         </group>
       ))}
       <Fan n={cards} />
@@ -376,9 +424,9 @@ export function Person({ look, mood, active, seed, cards }: PersonProps) {
           )
         })}
 
-      <group ref={head} position-y={0.675}>
+      <group ref={head} position-y={0.675} scale-x={woman ? 0.93 : 1}>
         <Toon geometry={HEAD} color={skin} />
-        <Face mood={mood} brow={hair} seed={seed} />
+        <Face mood={mood} brow={hair} seed={seed} woman={woman} />
         <Limb a={[0, 0.022, 0.134]} b={[0, -0.018, 0.156]} r={0.0135} color={skin} ink={false} />
         <Toon position={[0, -0.022, 0.156]} scale={[1, 0.88, 0.95]} color={skin}>
           <sphereGeometry args={[0.025, 18, 14]} />
@@ -396,10 +444,10 @@ export function Person({ look, mood, active, seed, cards }: PersonProps) {
                 <sphereGeometry args={[0.013, 10, 8]} />
               </Toon>
             )}
-            {look.face > 0 && <Limb a={[s * 0.012, -0.05, 0.146]} b={[s * 0.056, -0.066, 0.122]} r={0.0135} color={hair} />}
+            {!woman && look.face > 0 && <Limb a={[s * 0.012, -0.05, 0.146]} b={[s * 0.056, -0.066, 0.122]} r={0.0135} color={hair} />}
           </group>
         ))}
-        {look.face === 2 && <Toon geometry={BEARD} color={hair} />}
+        {!woman && look.face === 2 && <Toon geometry={BEARD} color={hair} />}
         <Hair look={look} color={hair} />
         {look.glasses > 0 && <Glasses dark={look.glasses === 2} />}
         {look.hat === 1 && <StrawHat />}

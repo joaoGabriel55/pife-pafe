@@ -308,6 +308,13 @@ test('bots: só quem abriu a mesa põe e tira, e a mesa some quando as pessoas s
   assert.equal(keepFor(g), 0)
 })
 
+test('bots: o personagem combina com o nome', () => {
+  const g = newGame('ABCDE')
+  join(g, 'a', 'A')
+  for (let i = 0; i < 3; i++) apply(g, 'a', { type: 'ADD_BOT', level: 'easy' }, 0)
+  assert.deepEqual(g.players.slice(1).map((p) => [p.name, p.look.body]), [['Tião', 0], ['Cida', 1], ['Zeca', 0]])
+})
+
 test('bots: rebate dá tempo para uma pessoa pedir antes', () => {
   const g = newGame('ABCDE')
   join(g, 'a', 'A')

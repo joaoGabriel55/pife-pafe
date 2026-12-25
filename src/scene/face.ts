@@ -3,9 +3,10 @@ export type Mood = 'smile' | 'laugh' | 'think' | 'puzzled' | 'bluff'
 /** Lado do quadrado do rosto, em metros: o desenho é projetado de frente na cabeça. */
 export const FACE_SIZE = 0.38
 const INK = '#38191a'
+const LIPS = '#c8384a'
 
 /** Desenha traços do rosto. Unidades: ±100 cobre FACE_SIZE; y cresce para baixo. */
-export function drawFace(g: CanvasRenderingContext2D, mood: Mood, blink: boolean, brow: string) {
+export function drawFace(g: CanvasRenderingContext2D, mood: Mood, blink: boolean, brow: string, woman: boolean) {
   const half = g.canvas.width / 2
   g.setTransform(1, 0, 0, 1, 0, 0)
   g.clearRect(0, 0, half * 2, half * 2)
@@ -35,12 +36,14 @@ export function drawFace(g: CanvasRenderingContext2D, mood: Mood, blink: boolean
 
   // rugas: testa, pés de galinha, olheiras, bigode chinês e queixo
   const wrinkle = 'rgba(92,34,20,.5)'
-  line(wrinkle, 1.5, [-26, -47, 0, -51, 26, -47], [-20, -55, 0, -59, 20, -55])
+  if (!woman) line(wrinkle, 1.5, [-26, -47, 0, -51, 26, -47], [-20, -55, 0, -59, 20, -55])
   if (mood === 'puzzled') line(wrinkle, 1.7, [-29, -39, 0, -45, 29, -39], [-4, -22, -2, -27, -4, -31], [4, -22, 2, -27, 4, -31])
-  line(wrinkle, 1.4, ...both([44, -13, 49, -16, 53, -19]), ...both([45, -9, 50, -9, 55, -10]), ...both([44, -5, 49, -3, 53, -1]))
-  line(wrinkle, 1.5, ...both([19, 3, 28, 8, 38, 2]))
-  line(wrinkle, 2, ...both([15, 17, 32, 24, laugh ? 37 : 33, 42]))
-  line(wrinkle, 1.6, [-9, 67, 0, 63, 9, 67])
+  if (!woman) {
+    line(wrinkle, 1.4, ...both([44, -13, 49, -16, 53, -19]), ...both([45, -9, 50, -9, 55, -10]), ...both([44, -5, 49, -3, 53, -1]))
+    line(wrinkle, 1.5, ...both([19, 3, 28, 8, 38, 2]))
+    line(wrinkle, 2, ...both([15, 17, 32, 24, laugh ? 37 : 33, 42]))
+    line(wrinkle, 1.6, [-9, 67, 0, 63, 9, 67])
+  }
 
   for (const s of [-1, 1]) {
     const x = s * 27
@@ -73,12 +76,14 @@ export function drawFace(g: CanvasRenderingContext2D, mood: Mood, blink: boolean
       line(INK, 3.2, [x - 13, -9, x, -11 - open * 1.75, x + 13, -9])
       line(INK, 1.4, [x - 10, -5, x, -10 + open * 1.6, x + 10, -5])
     }
+    // cílios no canto de fora
+    if (woman) line(INK, 2.6, [x + s * 11, -10, x + s * 16, -12, x + s * 19, -17], [x + s * 8, -14, x + s * 12, -17, x + s * 14, -22])
     // [ponta de dentro, meio, ponta de fora]
     const [inner, mid, outer] =
       mood === 'puzzled' ? [-36, -36, -25] : mood === 'bluff' ? (s === 1 ? [-21, -28, -25] : [-28, -42, -33]) : laugh ? [-29, -40, -27] : [-27, -36, -25]
     const curve = [s * 13, inner, s * 27, mid, s * 43, outer]
-    line(INK, 10.5, curve)
-    line(brow, 7.2, curve)
+    line(INK, woman ? 7 : 10.5, curve)
+    line(brow, woman ? 4.2 : 7.2, curve)
   }
 
   const teeth = (path: () => void, bottom: number) => {
@@ -100,8 +105,18 @@ export function drawFace(g: CanvasRenderingContext2D, mood: Mood, blink: boolean
     g.beginPath()
     path()
     g.strokeStyle = INK
-    g.lineWidth = 2.6
+    g.lineWidth = woman ? 7 : 2.6
     g.stroke()
+    if (woman) {
+      g.strokeStyle = LIPS
+      g.lineWidth = 4
+      g.stroke()
+    }
+  }
+  /** Boca fechada: um traço só, ou lábios pintados. */
+  const closed = (...curves: number[][]) => {
+    if (woman) line(LIPS, 7, ...curves)
+    line(INK, woman ? 1.8 : 3, ...curves)
   }
   if (laugh)
     teeth(() => {
@@ -122,6 +137,6 @@ export function drawFace(g: CanvasRenderingContext2D, mood: Mood, blink: boolean
       g.quadraticCurveTo(22, 49, 14, 48)
       g.quadraticCurveTo(-4, 42, -20, 45)
     }, 0)
-  else if (mood === 'think') line(INK, 3, [-19, 39, 0, 46, 19, 38])
-  else line(INK, 3, [-17, 43, 10, 48, 26, 33], [24, 30, 29, 31, 30, 35])
+  else if (mood === 'think') closed([-19, 39, 0, 46, 19, 38])
+  else closed([-17, 43, 10, 48, 26, 33], [24, 30, 29, 31, 30, 35])
 }

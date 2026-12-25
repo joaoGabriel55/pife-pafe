@@ -1,4 +1,4 @@
-import { LOOK_KEYS, type Look, optionsOf, randomLook } from '../shared/look'
+import { keysFor, type Look, optionsOf, randomLook } from '../shared/look'
 import { t } from './i18n'
 
 /** Monta o personagem; a cena mostra o resultado ao lado. */
@@ -13,7 +13,7 @@ export function Dresser({ look, change, save, cancel }: { look: Look; change: (l
     >
       <h2>{t.yourCharacter}</h2>
       <div className="options">
-        {LOOK_KEYS.map((key) => (
+        {keysFor(look).map((key) => (
           <fieldset key={key}>
             <legend>{t.look[key][0]}</legend>
             {optionsOf(key).map(({ colors }, i) => {

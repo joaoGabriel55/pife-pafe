@@ -8,6 +8,8 @@ const shapes = (n: number) => Array.from({ length: n }, (): Option => ({}))
 
 /** Tudo que dá para mudar no personagem. A opção 0 de cada item forma o modelo base, o Seu Zeca. */
 export const LOOKS = {
+  /** Homem ou mulher. */
+  body: shapes(2),
   skin: [
     { colors: ['#dc9a6c'] },
     { colors: ['#f0bd97'] },
@@ -25,6 +27,9 @@ export const LOOKS = {
     { colors: ['#c4622d'] },
   ],
   face: shapes(3),
+  /** Só para mulher: camisa e bermuda, blusa e saia, vestido curto, vestido longo. */
+  outfit: shapes(4),
+  /** Estampa da camisa ou do vestido. */
   shirt: [
     { colors: ['#ece7cb', '#e2605a', '#f0a25c', '#6fa287'] },
     { colors: ['#1fa3a0', '#ffb52e', '#fff0c9', '#0c6d74'] },
@@ -37,6 +42,12 @@ export const LOOKS = {
   hat: shapes(3),
   jewel: shapes(2),
 } satisfies Record<string, Option[]>
+
+
+/** Mesas salvas antes desta opção não têm `body`: contam como homem. */
+export const isWoman = (look: Look) => look.body === 1
+/** Itens que fazem efeito no personagem escolhido. */
+export const keysFor = (look: Look) => LOOK_KEYS.filter((k) => k !== (isWoman(look) ? 'face' : 'outfit'))
 
 export type LookKey = keyof typeof LOOKS
 export type Look = Record<LookKey, number>

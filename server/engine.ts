@@ -346,7 +346,7 @@ function perform(g: Game, token: string, action: Action, now: number): boolean {
     } else if (action.type === 'ADD_BOT') {
       if (!BOT_LEVELS.includes(action.level) || g.players.length >= MAX_PLAYERS) return false
       const name = BOT_NAMES.find((n) => g.players.every((q) => q.name !== n)) ?? 'Bot'
-      seat(g, randomBytes(16).toString('hex'), name, randomLook(), action.level)
+      seat(g, randomBytes(16).toString('hex'), name, { ...randomLook(), body: name === 'Cida' ? 1 : 0 }, action.level)
     } else if (action.type === 'REMOVE_BOT') {
       const kept = g.players.filter((q) => !q.bot || q.id !== action.id)
       if (kept.length === g.players.length) return false
