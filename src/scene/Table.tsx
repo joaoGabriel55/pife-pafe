@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { DoubleSide, type Group, type InstancedMesh, type Mesh, Object3D, Quaternion, Vector3 } from 'three'
 import type { Card } from '../../shared/cards'
 import type { Action, PublicPlayer, View } from '../../shared/protocol'
@@ -271,7 +271,11 @@ function Seat({ slot, look, cards, mood, active, out }: { slot: Slot; look: Look
           <Toon geometry={rbox(0.065, 0.45, 0.065, 0.025)} position={[lx, 0.225, 0.2]} color={CHAIR} />
         </group>
       ))}
-      {!out && <Person look={look} mood={mood} active={active} seed={slot} cards={cards} />}
+      {!out && (
+        <Suspense fallback={null}>
+          <Person look={look} mood={mood} active={active} seed={slot} cards={cards} />
+        </Suspense>
+      )}
     </group>
   )
 }

@@ -1,6 +1,6 @@
 import type { ThreeElements } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { BackSide, type BufferGeometry, Color, DataTexture, type Mesh, NearestFilter, Quaternion, RedFormat, ShaderMaterial, type Texture, Vector3 } from 'three'
+import { BackSide, type BufferGeometry, Color, DataTexture, type Mesh, NearestFilter, Quaternion, RedFormat, ShaderMaterial, type Texture, Vector3, type WebGLProgramParametersWithUniforms } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 /** Três degraus de luz: sombra, meio-tom e luz. */
@@ -31,21 +31,34 @@ export function Ink() {
   return <mesh ref={ref} material={inkMaterial} raycast={() => null} />
 }
 
-type ToonProps = ThreeElements['mesh'] & { color?: string; map?: Texture; ink?: boolean }
+/** Projeta a estampa pelos três eixos: as peças esculpidas não têm UV. */
+function wrapCloth(shader: WebGLProgramParametersWithUniforms) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec3 vOut;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vOut = normal;')
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec3 vOut;')
+    .replace('#include <map_fragment>', `vec3 side = pow(abs(normalize(vOut)), vec3(6.));
+      side /= side.x + side.y + side.z;
+      vec3 at = vAt * 3.2;
+      diffuseColor *= texture2D(map, at.zy) * side.x + texture2D(map, at.xz) * side.y + texture2D(map, at.xy) * side.z;`)
+}
+
+type ToonProps = ThreeElements['mesh'] & { color?: string; map?: Texture; cloth?: Texture; ink?: boolean }
 
 /** Malha cartoon: sombra em degraus e contorno. */
-export function Toon({ color = '#fff', map, ink = true, children, ...mesh }: ToonProps) {
+export function Toon({ color = '#fff', map, cloth, ink = true, children, ...mesh }: ToonProps) {
   return (
     <mesh castShadow receiveShadow {...mesh}>
       {children}
-      <meshToonMaterial color={color} map={map ?? null} gradientMap={ramp} />
+      {cloth ? <meshToonMaterial map={cloth} gradientMap={ramp} onBeforeCompile={wrapCloth} /> : <meshToonMaterial color={color} map={map ?? null} gradientMap={ramp} />}
       {ink && <Ink />}
     </mesh>
   )
 }
 
 /** Malha fosca de luz macia, como peça de maquete. */
-export function Clay({ color = '#fff', map, children, ...mesh }: Omit<ToonProps, 'ink'>) {
+export function Clay({ color = '#fff', map, children, ...mesh }: Omit<ToonProps, 'ink' | 'cloth'>) {
   return (
     <mesh castShadow receiveShadow {...mesh}>
       {children}
