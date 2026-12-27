@@ -97,7 +97,7 @@ const pt = {
   nextRound: 'Próxima rodada',
 
   /** Falas dos balões, por momento do jogo. */
-  reactions: { good: ['Nasceu pro jogo!'], bad: ['Ai enfiou o dedo no C* da morte'], hype: ['Ê Boi!!!', 'Vamo baiacu!!'] } as Record<Mood, string[]>,
+  reactions: { good: ['Nasceu pro jogo!'], bad: ['Ai enfiou o dedo no C* da morte'], hype: ['Ê Boi!!!', 'Vamo baiacu!!', 'AAAH Fidilosa!'] } as Record<Mood, string[]>,
 
   yourHand: 'Sua mão',
   inMeld: 'em jogo',
