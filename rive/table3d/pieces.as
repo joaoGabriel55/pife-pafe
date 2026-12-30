@@ -322,6 +322,11 @@ export class Pieces {
     }
 
     // desliza num arco baixo, girando até assentar
+    /** A última carta do lixo já pousou? */
+    landed(): bool {
+        return this.thrown.length > 0 && this.thrown[this.thrown.length - 1].t >= 1;
+    }
+
     private fly(t: f32, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32, spin: f32, tile: i32): void {
         let k: f32 = 1 - (1 - t) * (1 - t) * (1 - t);
         let y = y0 + (y1 - y0) * k + Mathf.sin(k * Mathf.PI) * 0.16;

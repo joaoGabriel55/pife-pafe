@@ -336,7 +336,7 @@ fn ray(at: vec2<f32>) -> vec3<f32> {
   return vec4<f32>(c.rgb + srgb(clamp(deep, vec3<f32>(0.0), vec3<f32>(1.0))) * (1.0 - c.a), 1.0);
 }
 
-// ---- Ladeira: malha de tools/rive-3d/scenery.ts, medidas de src/scene/{Veranda,Hillside,Seascape}.tsx ----
+// ---- Ladeira e beira-mar: malha de tools/rive-3d/scenery.ts, medidas de src/scene/{Veranda,Hillside,Seascape}.tsx ----
 struct Land {
   @builtin(position) clip: vec4<f32>,
   @location(0) world: vec3<f32>,
@@ -424,9 +424,11 @@ struct Water {
   let dist = length(way);
   let p = o.world.xz;
   let t = f.info.z;
-  var c = sea(p, dist, way / dist, vec2<f32>(150.0, 330.0));
+  // na beira-mar a água fica perto dos olhos e da areia
+  let near = o.world.y > -10.0;
+  var c = sea(p, dist, way / dist, select(vec2<f32>(150.0, 330.0), vec2<f32>(60.0, 190.0), near));
   // espuma onde a água encontra a areia
-  let shore = p.y + 118.0 + sin(p.x * 0.21) * 1.2 + sin(t * 0.8 + p.x * 0.08) * 2.0;
+  let shore = p.y + select(118.0, 17.0, near) + sin(p.x * 0.21) * 1.2 + sin(t * 0.8 + p.x * 0.08) * 2.0;
   if (shore > -3.2) {
     c = mix(c, f.foam.rgb, smoothstep(-3.2, 0.0, shore) * smoothstep(0.50, 0.55, fbm(p * 1.6 + t * 0.12) + 0.12 * sin(shore * 2.4 - t)) * 0.7);
   }

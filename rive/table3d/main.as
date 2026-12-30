@@ -24,7 +24,7 @@ import { Match, readMatch, seatAngle } from "./match";
 import { kPieceStride, kPlaceStride, Pieces } from "./pieces";
 import { Plates } from "./plates";
 import { Quality } from "./quality";
-import { Scenery } from "./scenery";
+import { Land, Scenery } from "./scenery";
 
 const kGroups: i32 = 10;
 const kFrameBytes: u32 = (4 + 10) * 64 + 28 * 16;
@@ -197,7 +197,7 @@ export class Main extends Layout {
     textures: GPUBindGroup? = null;
     atlas: Image? = null;
     people: People? = null;
-    hillside: Scenery? = null;
+    scenery: Scenery? = null;
     // quanto cada vizinho se inclina para a mesa: 1 na vez dele
     lean: f32[] = [0, 0, 0];
     time: f32 = 0;
@@ -220,7 +220,7 @@ export class Main extends Layout {
         let scene = context.shader("scene");
         let canvas = context.gpuCanvas();
         let day = context.blob("day");
-        let hillside = context.blob("hillside");
+        let land = context.blob("scenery");
         let match = context.viewModel();
         this.elapsed = match != null ? match.getNumber("elapsed") : null;
         this.atlas = context.image("atlas");
@@ -244,7 +244,7 @@ export class Main extends Layout {
                 this.bar = new Bar(match, words.toArrayBuffer());
             }
         }
-        if (blob == null || hillside == null || day == null || shadow == null || ink == null || scene == null || canvas == null) {
+        if (blob == null || land == null || day == null || shadow == null || ink == null || scene == null || canvas == null) {
             context.log("falta malha, shader ou GPU");
             return false;
         }
@@ -253,7 +253,7 @@ export class Main extends Layout {
         this.people = new People(blob.toArrayBuffer());
         let frame = new GPUBuffer(BufferUsage.uniform, kFrameBytes);
         this.frame = frame;
-        this.hillside = new Scenery(hillside.toArrayBuffer(), scene, ink, shadow, frame, canvas, kSamples);
+        this.scenery = new Scenery(land.toArrayBuffer(), scene, ink, shadow, frame, canvas, kSamples);
 
         let shadowPipe = pipeline(shadow, 1, CullMode.none, TextureFormat.depth32float, null);
         let inkPipe = pipeline(ink, 2, CullMode.front, TextureFormat.depth24plusStencil8, canvas);
@@ -339,9 +339,9 @@ export class Main extends Layout {
         return this.width <= this.height * 0.8;
     }
 
-    /** shortcut: beira-mar ainda usa a casa de praia, até ganhar a malha dela. Sem resposta do servidor, vale o cenário padrão. */
-    uphill(): bool {
-        return this.match.place == "hillside" || this.match.place == "";
+    /** A varanda em 3D; a casa de praia é um desenho à parte. Sem resposta do servidor, vale o cenário padrão, a ladeira. */
+    outdoors(): bool {
+        return this.match.place != "beachhouse";
     }
 
     /** 0 = paisagem, 1 = celular em pé. */
@@ -402,7 +402,7 @@ export class Main extends Layout {
             let height = 0.79 + <f32>this.match.pile * 0.0011;
             if (this.canDraw() && this.over(event, -0.14, height)) {
                 this.play('{"type":"DRAW","from":"pile"}');
-            } else if (this.over(event, 0.14, 0.8)) {
+            } else if (this.over(event, 0.14, 0.8) || this.hand.onTop(<f32>event.position.x, <f32>event.position.y)) {
                 if (this.canDraw() && this.match.canTake) {
                     this.play('{"type":"DRAW","from":"discard"}');
                 } else if (throwing) {
@@ -478,7 +478,10 @@ export class Main extends Layout {
             plates.tell(this.match, bar.words!, this.width, this.upright());
             plates.place(this.match, this.camera, this.width, this.height, this.tall(), this.upright(), this.hand.plateBottom);
             this.notes!.tell(this.match, bar.words!);
-            this.notes!.place(this.match, plates, this.camera, this.width, this.height, this.tall(), seconds);
+            let notes = this.notes!;
+            notes.place(this.match, plates, this.camera, this.width, this.height, this.tall(), seconds);
+            let live = !this.match.lobby && !this.match.over && !this.match.settled && !this.match.auction;
+            this.hand.show(live && this.pieces!.landed() ? this.match.top : -1, notes.discardX, notes.discardY, 52);
         }
         return true;
     }
@@ -512,7 +515,7 @@ export class Main extends Layout {
         let aspect = this.width / this.height;
         let tall = this.tall();
         let fov = (55 + 11 * tall) * Mathf.PI / 180;
-        let proj = Mat4.perspective(fov, aspect, 0.1, this.uphill() ? 1000 : 60);
+        let proj = Mat4.perspective(fov, aspect, 0.1, this.outdoors() ? 1000 : 60);
         let view = Mat4.lookAt(this.px * 0.1, 1.66 + tall * 0.24 + this.py * 0.04, 1.95 + tall * 1.6, 0, 0.88 - tall * 0.5, -1, 0, 1, 0);
         this.camera = proj * view;
         this.camera.writeToBuffer(this.bytes, 0);
@@ -613,7 +616,7 @@ export class Main extends Layout {
             [new GPUBindGroupTexture(2, shade), new GPUBindGroupTexture(4, sheet)],
             [new GPUBindGroupSampler(1, smooth), new GPUBindGroupSampler(3, compare)],
         );
-        this.hillside!.shadeWith(shade, compare);
+        this.scenery!.shadeWith(shade, compare);
         this.textures = this.painted(this.scenePipe!, view, shade, compare);
         this.pieceTextures = this.painted(this.piecePipe!, faces, shade, compare, 5);
         this.glassTextures = this.painted(this.glassPipe!, view, shade, compare);
@@ -626,7 +629,7 @@ export class Main extends Layout {
             return;
         }
         this.writeFrame();
-        if (!this.uphill()) {
+        if (!this.outdoors()) {
             this.drawSheet();
         }
 
@@ -667,8 +670,8 @@ export class Main extends Layout {
         pass.setPipeline(this.pieceShadowPipe!);
         pass.setBindGroup(0, this.pieceShadowFrame!);
         this.pieces!.draw(pass);
-        if (this.uphill()) {
-            this.hillside!.drawShadow(pass);
+        if (this.outdoors()) {
+            this.scenery!.drawShadow(pass);
         }
         pass.finish();
     }
@@ -696,8 +699,8 @@ export class Main extends Layout {
         pass.setBindGroup(0, this.pieceFrame!);
         pass.setBindGroup(1, this.pieceTextures!);
         this.pieces!.draw(pass);
-        if (this.uphill()) {
-            this.hillside!.draw(pass);
+        if (this.outdoors()) {
+            this.scenery!.draw(pass, this.match.place == "beachfront" ? Land.beachfront : Land.hillside);
         } else {
             pass.setPipeline(this.backPipe!);
             pass.setBindGroup(0, this.backFrame!);
@@ -716,6 +719,7 @@ export class Main extends Layout {
         renderer.transform(Mat2D.withScale(this.width / <f32>canvas.width, this.height / <f32>canvas.height));
         renderer.drawImage(canvas.image, ImageSampler(), BlendMode.srcOver, 1);
         renderer.restore();
+        this.hand.drawTop(renderer, this.cards!, this.canDraw() && this.match.canTake);
         this.hand.draw(renderer, this.cards!, this.match);
     }
 }

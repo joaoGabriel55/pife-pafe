@@ -1,4 +1,4 @@
-/** Gera rive/table3d/{day.bin,table.mesh,hillside.mesh,atlas.webp,cards.webp} a partir da cena do jogo. Precisa do Google Chrome. */
+/** Gera rive/table3d/{day.bin,table.mesh,scenery.mesh,atlas.webp,cards.webp} a partir da cena do jogo. Precisa do Google Chrome. */
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -53,7 +53,7 @@ try {
   }
   if (error !== null) throw new Error(error ?? 'a página não terminou em 30 s')
   writeFileSync(new URL('table.mesh', out), Buffer.from(await read('window.baked.mesh'), 'base64'))
-  writeFileSync(new URL('hillside.mesh', out), Buffer.from(await read('window.baked.hillside'), 'base64'))
+  writeFileSync(new URL('scenery.mesh', out), Buffer.from(await read('window.baked.scenery'), 'base64'))
   writeFileSync(new URL('atlas.webp', out), Buffer.from(await read('window.baked.atlas'), 'base64'))
   writeFileSync(new URL('cards.webp', out), Buffer.from(await read('window.baked.cards'), 'base64'))
   console.log(await read('JSON.stringify(window.baked.report)'))

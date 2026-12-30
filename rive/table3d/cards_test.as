@@ -4,6 +4,7 @@ import { Choice, offer, Words } from "./bar";
 import { arrange, isMeld, melded } from "./cards";
 import { said } from "./plates";
 import { clockOf, Match, readMatch, slotOf } from "./match";
+import { Hand } from "./hand";
 
 const kWords: string = '{"rebateReady":"r","rebate":"R","youFolded":"y","watching":"w","deciding":"%?","turnOf":"%.","hold":"h","yourTurn":"t","fromPile":"p","fromDiscard":"d","win":"W","chooseDiscard":"c","discard":"D","bet":"b%","setBet":"s","place":"P%","fold":"F","call":"C%","less":"-","more":"+","champion":"%!","finishedWith":"f%","collected":"c%","newGame":"N","nextRound":"n","sort":"S","stick":"% um","sticks":"% s","BATIDA":"% bateu","cards":["A"]}';
 
@@ -48,6 +49,17 @@ export class CardsTest extends Tests {
             expect.that(slotOf(0, 1, 4)).is(3);
             expect.that(slotOf(1, 0, 2)).is(2);
             expect.that(slotOf(2, 0, 3)).is(3);
+        });
+        this.test("toque na prévia do lixo", (expect: Expect): void => {
+            let hand = new Hand();
+            hand.resize(412, 915);
+            expect.that(hand.onTop(280, 420)).is(false);
+            hand.show(35, 280, 450, 52);
+            expect.that(hand.onTop(280, 420)).is(true);
+            expect.that(hand.onTop(280, 452)).is(false);
+            expect.that(hand.onTop(310, 420)).is(false);
+            hand.show(-1, 280, 450, 52);
+            expect.that(hand.onTop(280, 420)).is(false);
         });
         this.test("texto que não é partida", (expect: Expect): void => {
             expect.that(readMatch("") == null).is(true);

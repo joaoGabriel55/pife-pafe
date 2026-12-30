@@ -41,21 +41,6 @@
    "Giddy up!!!",
    "Let’s gooo!!"
   ],
-  "ranks": [
-   "A",
-   "2",
-   "3",
-   "4",
-   "5",
-   "6",
-   "7",
-   "8",
-   "9",
-   "10",
-   "J",
-   "Q",
-   "K"
-  ],
   "dealer": "Dealer",
   "FOLDED": "Sitting out",
   "ELIMINATED": "Out",
@@ -165,21 +150,6 @@
   "hype": [
    "¡Arre, toro!!!",
    "¡Vamos, vamos!!"
-  ],
-  "ranks": [
-   "A",
-   "2",
-   "3",
-   "4",
-   "5",
-   "6",
-   "7",
-   "8",
-   "9",
-   "10",
-   "J",
-   "Q",
-   "K"
   ],
   "dealer": "Repartidor",
   "FOLDED": "No juega",
@@ -291,21 +261,6 @@
    "Ê Boi!!!",
    "Vamo baiacu!!",
    "AAAH Fidilosa!"
-  ],
-  "ranks": [
-   "A",
-   "2",
-   "3",
-   "4",
-   "5",
-   "6",
-   "7",
-   "8",
-   "9",
-   "10",
-   "J",
-   "Q",
-   "K"
   ],
   "dealer": "Carteador",
   "FOLDED": "Não joga",

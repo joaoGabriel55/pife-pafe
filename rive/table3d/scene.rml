@@ -158,7 +158,7 @@
     <ImageAsset file="atlas.webp" exportFlags="1" name="atlas" id="0:81"/>
     <ImageAsset file="cards.webp" exportFlags="1" name="cards" id="0:84"/>
     <BlobAsset file="table.mesh" exportFlags="1" name="table" id="0:82"/>
-    <BlobAsset file="hillside.mesh" exportFlags="1" name="hillside" id="0:88"/>
+    <BlobAsset file="scenery.mesh" exportFlags="1" name="scenery" id="0:88"/>
     <BlobAsset file="day.bin" exportFlags="1" name="day" id="0:83"/>
     <BlobAsset file="words.json" exportFlags="1" name="words" id="0:87"/>
     <FontAsset file="barlow.ttf" exportFlags="1" name="barlow" id="0:85"/>

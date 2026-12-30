@@ -32,10 +32,6 @@ export class Words {
     card(card: i32): string {
         return Dynamic.asString(Dynamic.asArray(Dynamic.get(this.from, "cards"))[card % 52]);
     }
-    /** Só o número ou a letra da carta. */
-    short(card: i32): string {
-        return Dynamic.asString(Dynamic.asArray(Dynamic.get(this.from, "ranks"))[card % 13]);
-    }
     /** A versão da mesa escolhe a frase, para todos lerem a mesma. */
     line(mood: string, version: i32): string {
         let lines = Dynamic.asArray(Dynamic.get(this.from, mood));

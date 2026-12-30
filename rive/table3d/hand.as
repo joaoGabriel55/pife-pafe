@@ -104,6 +104,9 @@ export class Hand {
     barLeft: f32 = 12;
     barBottom: f32 = 0;
     plateBottom: f32 = 14;
+    // prévia da carta do lixo: em pé e legível, porque a da mesa fica deitada e pequena
+    private top: Held = new Held(-1);
+    private topSize: f32 = 0;
     private middle: f32 = 0;
     private line: f32 = 0;
     private wide: f32 = 0;
@@ -333,6 +336,33 @@ export class Hand {
             c.y += (y - c.y) * k;
             c.turn += ((up ? 0 : off * 1.5 * Mathf.PI / 180) - c.turn) * k;
         }
+    }
+
+    /** Mostra a carta em pé, com a base em (x, bottom); -1 esconde. */
+    show(card: i32, x: f32, bottom: f32, wide: f32): void {
+        this.top.card = card;
+        this.top.x = x;
+        this.topSize = wide / this.wide;
+        this.top.y = bottom - this.tall * this.topSize / 2;
+    }
+
+    /** O toque caiu na prévia? */
+    onTop(x: f32, y: f32): bool {
+        return this.top.card >= 0 && Mathf.abs(x - this.top.x) <= this.wide * this.topSize / 2 && Mathf.abs(y - this.top.y) <= this.tall * this.topSize / 2;
+    }
+
+    /** `glow`: a carta pode ser comprada. */
+    drawTop(renderer: Renderer, sheet: Image, glow: bool): void {
+        if (this.top.card < 0) {
+            return;
+        }
+        let k = this.topSize;
+        renderer.save();
+        renderer.transform(Mat2D(k, 0, 0, k, this.top.x, this.top.y));
+        let card = new Held(this.top.card);
+        card.alpha = 1;
+        this.one(renderer, sheet, card, glow, false);
+        renderer.restore();
     }
 
     draw(renderer: Renderer, sheet: Image, match: Match): void {

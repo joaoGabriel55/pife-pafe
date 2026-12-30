@@ -1,11 +1,16 @@
-// A varanda na ladeira, com a rua, o mar e a outra margem. Quem grava hillside.mesh é tools/rive-3d/scenery.ts.
+// A varanda e o que se vê dela: a ladeira ou a beira-mar. Quem grava scenery.mesh é tools/rive-3d/scenery.ts.
 import {
     GPUBindGroup, GPUBindGroupSampler, GPUBindGroupTexture, GPUBindGroupUBO, GPUBuffer, GPUCanvas, GPUColorTargetDesc, GPUDepthStencilDesc,
     GPUPipeline, GPUPipelineDesc, GPURenderPass, GPUSampler, GPUShaderModule, GPUTextureView, GPUVertexAttribute, GPUVertexBufferLayout,
 } from "rive/gpu";
 import { BufferUsage, CompareFunction, CullMode, IndexFormat, TextureFormat, VertexFormat } from "rive/gpu_enums";
 
-const kHead: u32 = 20;
+// trechos do arquivo: varanda, ladeira e beira-mar; em cada um, sólidos, contorno, sombra e mar
+const kRanges: u32 = 12;
+const kHead: u32 = 4 + kRanges * 4;
+
+export enum Land { veranda, hillside, beachfront }
+enum Part { solid, ink, shadow, sea }
 const kPointStride: u32 = 20;
 
 function surface(module: GPUShaderModule, vertex: string, fragment: string, cull: CullMode, depth: TextureFormat, color: GPUCanvas?, samples: u32, slots: i32): GPUPipeline {
@@ -40,10 +45,7 @@ function surface(module: GPUShaderModule, vertex: string, fragment: string, cull
 export class Scenery {
     private vertices: GPUBuffer;
     private indices: GPUBuffer;
-    private solidCount: u32;
-    private inkCount: u32;
-    private shadowCount: u32;
-    private seaCount: u32;
+    private data: ArrayBuffer;
     private solidPipe: GPUPipeline;
     private inkPipe: GPUPipeline;
     private shadowPipe: GPUPipeline;
@@ -59,11 +61,8 @@ export class Scenery {
     constructor(data: ArrayBuffer, scene: GPUShaderModule, ink: GPUShaderModule, shadow: GPUShaderModule, frame: GPUBuffer, canvas: GPUCanvas, samples: u32) {
         let head = changetype<usize>(data);
         let points = load<u32>(head) * kPointStride;
-        this.solidCount = load<u32>(head + 4);
-        this.inkCount = load<u32>(head + 8);
-        this.shadowCount = load<u32>(head + 12);
-        this.seaCount = load<u32>(head + 16);
-        let corners = (this.solidCount + this.inkCount + this.shadowCount + this.seaCount) * 4;
+        this.data = data;
+        let corners = <u32>data.byteLength - kHead - points;
         this.vertices = new GPUBuffer(BufferUsage.vertex, points);
         this.vertices.update(0, data, kHead, points);
         this.indices = new GPUBuffer(BufferUsage.index, corners);
@@ -92,26 +91,40 @@ export class Scenery {
         pass.setIndexBuffer(this.indices, IndexFormat.uint32);
     }
 
+    private range(pass: GPURenderPass, land: Land, part: Part): void {
+        let counts = changetype<usize>(this.data) + 4;
+        let index = <i32>land * 4 + <i32>part;
+        let first: u32 = 0;
+        for (let i = 0; i < index; i++) {
+            first += load<u32>(counts + <usize>i * 4);
+        }
+        pass.drawIndexed(load<u32>(counts + <usize>index * 4), 1, first);
+    }
+
     drawShadow(pass: GPURenderPass): void {
         pass.setPipeline(this.shadowPipe);
         pass.setBindGroup(0, this.shadowFrame);
         this.bind(pass);
-        pass.drawIndexed(this.shadowCount, 1, this.solidCount + this.inkCount);
+        this.range(pass, Land.veranda, Part.shadow);
     }
 
     /** Depois da mesa: terra, contorno, mar e, só onde sobrou, o céu. */
-    draw(pass: GPURenderPass): void {
+    draw(pass: GPURenderPass, land: Land): void {
         this.bind(pass);
         pass.setPipeline(this.solidPipe);
         pass.setBindGroup(0, this.solidFrame);
         pass.setBindGroup(1, this.shade!);
-        pass.drawIndexed(this.solidCount);
+        this.range(pass, Land.veranda, Part.solid);
+        this.range(pass, land, Part.solid);
         pass.setPipeline(this.inkPipe);
         pass.setBindGroup(0, this.inkFrame);
-        pass.drawIndexed(this.inkCount, 1, this.solidCount);
+        this.range(pass, Land.veranda, Part.ink);
+        if (land == Land.hillside) {
+            this.range(pass, land, Part.ink); // na praia nada tem contorno
+        }
         pass.setPipeline(this.seaPipe);
         pass.setBindGroup(0, this.seaFrame);
-        pass.drawIndexed(this.seaCount, 1, this.solidCount + this.inkCount + this.shadowCount);
+        this.range(pass, land, Part.sea);
         pass.setPipeline(this.skyPipe);
         pass.setBindGroup(0, this.skyFrame);
         pass.draw(3);

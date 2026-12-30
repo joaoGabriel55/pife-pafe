@@ -159,7 +159,7 @@ function bake(scene: Object3D) {
   if (faces !== WOOD) throw new Error('número de rostos')
 
   const wardrobe = scene.getObjectByName('wardrobe')!
-  const outdoors = scene.getObjectByName('hillside')!
+  const outdoors = scene.getObjectByName('outdoors')!
   const apart = (o: Object3D | null): boolean => !!o && (o === wardrobe || o === outdoors || apart(o.parent))
 
   // grupos: 0 = mesa; 1, 4 e 7 = cadeiras. Tronco e cabeça de cada um vêm do guarda-roupa.
@@ -310,8 +310,8 @@ function bake(scene: Object3D) {
   for (const { index } of parts) index.forEach(u32)
   if (to !== buffer.byteLength) throw new Error('tamanho do arquivo')
 
-  const hillside = scenery(outdoors)
-  return { mesh: base64(buffer), hillside: base64(hillside.buffer), atlas: atlas.toDataURL('image/webp', 0.92).split(',')[1], report: { hillside: hillside.report, bytes: buffer.byteLength, table: total(still, 'verts'), vertexCount, tris: indexCount / 3, parts: parts.length, rules: rules.length, kinds, most } }
+  const land = scenery(outdoors)
+  return { mesh: base64(buffer), scenery: base64(land.buffer), atlas: atlas.toDataURL('image/webp', 0.92).split(',')[1], report: { scenery: land.report, bytes: buffer.byteLength, table: total(still, 'verts'), vertexCount, tris: indexCount / 3, parts: parts.length, rules: rules.length, kinds, most } }
 }
 
 function base64(buffer: ArrayBuffer) {
@@ -365,9 +365,14 @@ createRoot(document.getElementById('root')!).render(
         </group>
       ))}
     </group>
-    <group name="hillside">
-      <Seascape place="hillside" />
-      <Hillside />
+    <group name="outdoors">
+      <group name="hillside">
+        <Seascape place="hillside" />
+        <Hillside />
+      </group>
+      <group name="beachfront">
+        <Seascape place="beachfront" />
+      </group>
       <group name="veranda">
         <Veranda />
       </group>

@@ -28,6 +28,9 @@ class Tag {
 }
 
 export class Notes {
+    /** Meio da base da prévia da carta do lixo, na tela. */
+    discardX: f32 = 0;
+    discardY: f32 = 0;
     private font: Font;
     private list: PropertyList;
     private bubble: PropertyString;
@@ -71,7 +74,7 @@ export class Notes {
         let discard = words.say("discardPile");
         this.tags[0].write(this.font, pot, pot, true);
         this.tags[1].write(this.font, pile, pile, false);
-        this.tags[2].write(this.font, discard + (match.top >= 0 ? " " + words.short(match.top) : ""), discard + (match.top >= 0 ? ", " + words.card(match.top) : ""), false);
+        this.tags[2].write(this.font, match.top >= 0 ? words.card(match.top) : discard, discard + (match.top >= 0 ? ", " + words.card(match.top) : ""), false);
         for (let i = this.list.length; i < count; i++) {
             this.list.push(this.tags[i].view);
         }
@@ -90,8 +93,17 @@ export class Notes {
             let pz = i == 0 ? <f32>-0.46 - tall * 0.06 : <f32>-0.02 + tall * 0.2;
             let half = this.tags[i].wide / 2 + 6;
             let view = this.tags[i].view;
-            view.getNumber("x")!.value = Mathf.max(half, Mathf.min(width - half, screenX(m, px, kFelt, pz, width))) - 120;
-            view.getNumber("y")!.value = screenY(m, px, kFelt, pz, height) - 20;
+            // em pé, o nome da carta cresce para a direita, longe da prévia
+            let grow: f32 = i == 2 ? tall * Mathf.max(0, half - 29) : 0;
+            let x = Mathf.max(half, Mathf.min(width - half, screenX(m, px, kFelt, pz, width) + grow));
+            let y = screenY(m, px, kFelt, pz, height);
+            view.getNumber("x")!.value = x - 120;
+            view.getNumber("y")!.value = y - 20;
+            if (i == 2) {
+                // em pé, acima da etiqueta ficam as cartas do vizinho: a prévia vai para o lado dela
+                this.discardX = x - tall * (this.tags[2].wide / 2 + 29);
+                this.discardY = y - 13 + tall * 24;
+            }
         }
         this.age += seconds;
         let plate = plates.at(this.talker);
