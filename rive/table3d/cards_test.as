@@ -76,6 +76,8 @@ export class CardsTest extends Tests {
             let deal = '"event":{"kind":"DEAL","playerId":"a"}}';
             let seven = readMatch('{"v":7,' + players + deal)!;
             expect.that(seven.talker).is(3);
+            expect.that(seven.place).is("");
+            expect.that(readMatch('{"place":"hillside",' + players + deal)!.place).is("hillside");
             expect.that(seven.mood).is("good");
             let twelve = readMatch('{"v":12,' + players + deal)!;
             expect.that(twelve.talker).is(0);

@@ -3,7 +3,7 @@ import { Fit, Layout, Rive, RuntimeLoader, SemanticMode } from '@rive-app/webgl2
 import wasm from '@rive-app/webgl2/rive.wasm?url'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Action } from '../../shared/protocol'
+import { type Action, PLACES } from '../../shared/protocol'
 import { pickLocale } from '../../src/i18n'
 import { useGame } from '../../src/useGame'
 import src from './table3d.riv?url'
@@ -69,12 +69,15 @@ function Play() {
     const elapsed = hour ?? (view?.elapsedMs == null ? null : view.elapsedMs / 1000)
     if (rive && elapsed !== null) rive.viewModelInstance!.number('elapsed')!.value = elapsed
   }, [rive, view, hour])
+  // ?place=beachhouse troca o cenário; sem isso, vale o do servidor
+  const place = PLACES.find((p) => p === params.get('place'))
   // enche a mesa de bots e começa, um passo por resposta do servidor
   useEffect(() => {
     if (view?.status !== 'LOBBY') return
-    if (view.players.length < 4) act({ type: 'ADD_BOT', level: 'easy' })
+    if (place && view.place !== place) act({ type: 'PLACE', place })
+    else if (view.players.length < 4) act({ type: 'ADD_BOT', level: 'easy' })
     else act({ type: 'START' })
-  }, [view, act])
+  }, [view, act, place])
 
   return (
     <>

@@ -1,9 +1,9 @@
 // A hora do dia: a tabela de src/scene/day.ts, levada para day.bin por tools/rive-3d/bake.mjs.
-const kSize: i32 = 67; // horário, 19 cores, posição do astro e 6 números
+const kSize: i32 = 77; // horário, 22 cores, posição do astro e 7 números
 const kSunset: i32 = 2; // sem partida, o céu fica no pôr do sol, como no jogo
 
-export enum Tone { low, mid, top, halo, core, disc, cloud, cloudSun, rim, deep, shallow, spec, foam, haze, sun, above, below, fill, tint, body }
-export enum Level { stars, sunPower, abovePower, fillPower, env, lamp }
+export enum Tone { low, mid, top, halo, core, disc, cloud, cloudSun, rim, deep, shallow, spec, foam, haze, sun, above, below, fill, tint, hillA, hillB, hillC, body }
+export enum Level { stars, sunPower, abovePower, fillPower, env, lamp, bounce }
 
 export class Daylight {
     private table: ArrayBuffer;
@@ -45,6 +45,6 @@ export class Daylight {
     }
 
     level(level: Level): f32 {
-        return this.now[61 + <i32>level];
+        return this.now[70 + <i32>level];
     }
 }

@@ -45,6 +45,8 @@ export class Seat {
 export class Match {
     seats: Seat[] = [new Seat(), new Seat(), new Seat(), new Seat()];
     skin: i32 = 0;
+    /** Cenário escolhido na sala, como em PLACES. */
+    place: string = "";
     hand: i32[] = [];
     drawn: i32 = -1;
     pot: i32 = 0;
@@ -238,6 +240,7 @@ export function readMatch(json: string): Match? {
     out.canThrow = mine && text(view, "step") == "DISCARD";
     out.canTake = flag(can, "takeDiscard");
     out.drawn = <i32>num(view, "drawn", -1);
+    out.place = text(view, "place");
     out.pot = <i32>num(view, "pot", 0);
     out.pile = <i32>num(view, "drawCount", 0);
     out.top = <i32>num(view, "discardTop", -1);

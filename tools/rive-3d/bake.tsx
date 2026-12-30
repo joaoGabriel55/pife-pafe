@@ -16,7 +16,12 @@ import { seatAngle, seatPoint, type Slot } from '../../src/seats'
 import { cardTexture } from '../../src/cardArt'
 import { drawFace, type Mood } from '../../src/scene/face'
 import { Person } from '../../src/scene/People'
+import { Hillside } from '../../src/scene/Hillside'
+import { Seascape } from '../../src/scene/Seascape'
 import { Table } from '../../src/scene/Table'
+import { Veranda } from '../../src/scene/Veranda'
+import { advance } from '../../src/scene/day'
+import { scenery } from './scenery'
 
 /** O que decide se uma peça aparece, na ordem que rive/table3d/people.as lê; o último é a mão: 0 com cartas, 1 sem. */
 const AXES: LookKey[] = ['body', 'outfit', 'hair', 'face', 'glasses', 'hat', 'jewel']
@@ -154,7 +159,8 @@ function bake(scene: Object3D) {
   if (faces !== WOOD) throw new Error('número de rostos')
 
   const wardrobe = scene.getObjectByName('wardrobe')!
-  const inWardrobe = (o: Object3D | null): boolean => !!o && (o === wardrobe || inWardrobe(o.parent))
+  const outdoors = scene.getObjectByName('hillside')!
+  const apart = (o: Object3D | null): boolean => !!o && (o === wardrobe || o === outdoors || apart(o.parent))
 
   // grupos: 0 = mesa; 1, 4 e 7 = cadeiras. Tronco e cabeça de cada um vêm do guarda-roupa.
   const roots: (Object3D | null)[] = [scene]
@@ -164,7 +170,7 @@ function bake(scene: Object3D) {
     const seat = new Matrix4().makeRotationY(seatAngle(slot) + Math.PI).setPosition(x, 0, z)
     let chair: Object3D | null = null
     scene.traverse((o) => {
-      if (!chair && (o as Group).isGroup && !inWardrobe(o) && o.getWorldPosition(at).distanceTo(new Vector3().setFromMatrixPosition(seat)) < 0.01) chair = o
+      if (!chair && (o as Group).isGroup && !apart(o) && o.getWorldPosition(at).distanceTo(new Vector3().setFromMatrixPosition(seat)) < 0.01) chair = o
     })
     if (!chair) throw new Error('assento sem cadeira')
     roots.push(chair, null, null)
@@ -174,7 +180,7 @@ function bake(scene: Object3D) {
   const maps: unknown[] = []
   const still: Piece[] = []
   scene.traverse((o) => {
-    if (skip(o) || inWardrobe(o)) return
+    if (skip(o) || apart(o)) return
     const mesh = o as Mesh
     const group = groupOf(mesh)
     const map = materialOf(mesh).map
@@ -304,10 +310,15 @@ function bake(scene: Object3D) {
   for (const { index } of parts) index.forEach(u32)
   if (to !== buffer.byteLength) throw new Error('tamanho do arquivo')
 
+  const hillside = scenery(outdoors)
+  return { mesh: base64(buffer), hillside: base64(hillside.buffer), atlas: atlas.toDataURL('image/webp', 0.92).split(',')[1], report: { hillside: hillside.report, bytes: buffer.byteLength, table: total(still, 'verts'), vertexCount, tris: indexCount / 3, parts: parts.length, rules: rules.length, kinds, most } }
+}
+
+function base64(buffer: ArrayBuffer) {
   const bytes = new Uint8Array(buffer)
   let text = ''
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192))
-  return { mesh: btoa(text), atlas: atlas.toDataURL('image/webp', 0.92).split(',')[1], report: { bytes: bytes.length, table: total(still, 'verts'), vertexCount, tris: indexCount / 3, parts: parts.length, rules: rules.length, kinds, most } }
+  return btoa(text)
 }
 
 /** As 52 faces e o verso, em 8 colunas. */
@@ -329,6 +340,7 @@ function Baker() {
     const id = setTimeout(async () => {
       try {
         await MeshoptSimplifier.ready
+        advance(null, 1) // a luz rebatida só ganha força quando a hora do dia anda
         Object.assign(window, { baked: { ...bake(scene), cards: cards() } })
       } catch (e) {
         Object.assign(window, { baked: { error: String(e) } })
@@ -352,6 +364,13 @@ createRoot(document.getElementById('root')!).render(
           </Suspense>
         </group>
       ))}
+    </group>
+    <group name="hillside">
+      <Seascape place="hillside" />
+      <Hillside />
+      <group name="veranda">
+        <Veranda />
+      </group>
     </group>
     <Baker />
   </Canvas>,

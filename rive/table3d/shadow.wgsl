@@ -23,4 +23,7 @@ struct Frame {
   // o brilho no feltro não faz sombra: vai para fora do mapa
   return f.sunViewProj * vec4<f32>(dot(r0, p), dot(r1, p) + select(0.0, 1000.0, tag.x > 1.5), dot(r2, p), 1.0);
 }
+@vertex fn vsScenery(@location(0) at: vec3<f32>) -> @builtin(position) vec4<f32> {
+  return f.sunViewProj * vec4<f32>(at, 1.0);
+}
 @fragment fn fs() {}

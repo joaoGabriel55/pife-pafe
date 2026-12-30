@@ -32,6 +32,9 @@ struct Frame {
   town: vec4<f32>,
   porch: vec4<f32>,
   bulb: vec4<f32>,
+  // paisagem distante, na cor da hora; dusk.w: luz rebatida
+  dusk: vec4<f32>,
+  hills: array<vec4<f32>, 3>,
 }
 @group(0) @binding(0) var<uniform> f: Frame;
 
@@ -105,6 +108,7 @@ fn lit(world: vec3<f32>, n: vec3<f32>) -> f32 {
   let uv = p.xy * vec2<f32>(0.5, -0.5) + 0.5;
   let z = p.z - 0.0006;
   let t = f.info.y;
+  if (any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0))) { return 1.0; }
   return (textureSampleCompareLevel(shade, compare_, uv + vec2<f32>(-t, -t), z)
     + textureSampleCompareLevel(shade, compare_, uv + vec2<f32>(t, -t), z)
     + textureSampleCompareLevel(shade, compare_, uv + vec2<f32>(-t, t), z)
@@ -248,10 +252,11 @@ fn swell(p: vec2<f32>) -> f32 {
   let t = f.info.z;
   return pow(0.5 + 0.5 * sin(p.y * 0.42 - t * 1.15 + sin(p.x * 0.05 + t * 0.12) * 1.6 + noise(p * 0.07) * 4.0), 5.0);
 }
-fn sea(p: vec2<f32>, dist: f32, d: vec3<f32>) -> vec3<f32> {
+/// `calmed`: entre que distâncias a ondulação some.
+fn sea(p: vec2<f32>, dist: f32, d: vec3<f32>, calmed: vec2<f32>) -> vec3<f32> {
   let t = f.info.z;
   let e = 0.05 + dist * 0.004;
-  let near = 1.0 - smoothstep(60.0, 190.0, dist);
+  let near = 1.0 - smoothstep(calmed.x, calmed.y, dist);
   let roll = swell(p) * near;
   let w = wave(p);
   let h = w + roll * 0.16;
@@ -288,10 +293,16 @@ fn ground(p: vec3<f32>, blur: f32) -> vec3<f32> {
   return plain(mix(tile, vec3<f32>(0.376, 0.262, 0.175), grout), p, vec3<f32>(0.0, 1.0, 0.0));
 }
 
+fn turned() -> mat3x3<f32> {
+  return transpose(mat3x3<f32>(f.view[0].xyz, f.view[1].xyz, f.view[2].xyz));
+}
+fn ray(at: vec2<f32>) -> vec3<f32> {
+  return normalize(turned() * vec3<f32>(at.x / f.proj[0][0], at.y / f.proj[1][1], -1.0));
+}
+
 @fragment fn fsBack(o: Back) -> @location(0) vec4<f32> {
-  let turn = transpose(mat3x3<f32>(f.view[0].xyz, f.view[1].xyz, f.view[2].xyz));
-  let eye = -(turn * f.view[3].xyz);
-  let d = normalize(turn * vec3<f32>(o.at.x / f.proj[0][0], o.at.y / f.proj[1][1], -1.0));
+  let eye = -(turned() * f.view[3].xyz);
+  let d = ray(o.at);
   // tamanho de um pixel no piso, para o rejunte não serrilhar
   let foot = eye + d * (eye.y / max(-d.y, 0.001));
   let blur = clamp(max(length(dpdx(foot.xz)), length(dpdy(foot.xz))), 0.002, 0.2);
@@ -321,8 +332,108 @@ fn ground(p: vec3<f32>, blur: f32) -> vec3<f32> {
   let far = (eye.y + 3.6) / max(-d.y, 0.00001);
   let water = eye + d * far;
   var deep: vec3<f32>;
-  if (d.y < 0.0 && water.z > -825.0) { deep = sea(water.xz, far, d); } else { deep = clouds(d); }
+  if (d.y < 0.0 && water.z > -825.0) { deep = sea(water.xz, far, d, vec2<f32>(60.0, 190.0)); } else { deep = clouds(d); }
   return vec4<f32>(c.rgb + srgb(clamp(deep, vec3<f32>(0.0), vec3<f32>(1.0))) * (1.0 - c.a), 1.0);
+}
+
+// ---- Ladeira: malha de tools/rive-3d/scenery.ts, medidas de src/scene/{Veranda,Hillside,Seascape}.tsx ----
+struct Land {
+  @builtin(position) clip: vec4<f32>,
+  @location(0) world: vec3<f32>,
+  @location(1) normal: vec3<f32>,
+  @location(2) color: vec4<f32>,
+  @location(3) @interpolate(flat) kind: i32,
+}
+@vertex fn vsScenery(@location(0) at: vec3<f32>, @location(1) normal: vec4<f32>, @location(2) color: vec4<f32>) -> Land {
+  var o: Land;
+  let t = f.info.z;
+  o.kind = i32(round(normal.w * 127.0));
+  o.world = at;
+  // as folhas balançam mais quanto mais longe do tronco
+  if (o.kind == 3) { o.world.y = at.y + sin(t * 0.9 + at.x * 0.8 + at.z * 0.3) * 0.16 * color.a; }
+  // a rede gira em torno da linha entre os dois ganchos
+  if (o.kind >= 12) { o.world = at + cross(vec3<f32>(-0.3140, 0.0, 0.9494), at - vec3<f32>(-3.12, 1.92, -2.7)) * sin(t * 0.8) * 0.07; }
+  o.normal = normal.xyz;
+  o.color = color;
+  o.clip = f.viewProj * vec4<f32>(o.world, 1.0);
+  return o;
+}
+
+/// Piso de peças de canto redondo. `at` conta peças; devolve o tom sorteado (0 a 3) e quanto é rejunte.
+fn paved(at: vec2<f32>, size: vec2<f32>, gap: f32, corner: f32, blur: f32) -> vec2<f32> {
+  let q = abs(fract(at) - 0.5) * size - (size * 0.5 - gap - corner);
+  let edge = length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - corner;
+  return vec2<f32>(floor(hash(floor(at) + 3.0) * 4.0), smoothstep(-blur, blur, edge));
+}
+
+@fragment fn fsScenery(o: Land) -> @location(0) vec4<f32> {
+  let blur = clamp(max(length(dpdx(o.world.xz)), length(dpdy(o.world.xz))) * 0.7, 0.001, 0.3);
+  let base = linear(o.color.rgb);
+  if (o.kind == 5) { return vec4<f32>(o.color.rgb, 1.0); }
+  if (o.kind == 6) { return vec4<f32>(srgb(base * f.dusk.rgb), 1.0); }
+  if (o.kind >= 7 && o.kind < 10) { return vec4<f32>(srgb(f.hills[o.kind - 7].rgb), 1.0); }
+  var n = normalize(o.normal);
+  // folhas, telhas e rede têm dois lados
+  if (dot(n, -(turned() * f.view[3].xyz) - o.world) < 0.0) { n = -n; }
+  var tone = base;
+  var own = vec3<f32>(0.0);
+  if (o.kind == 2) { own = base * vec3<f32>(1.0, 0.79, 0.6) * o.color.a * f.dusk.w; }
+  if (o.kind == 3) { own = base * 0.16; }
+  if (o.kind == 4) { own = vec3<f32>(1.0, 0.571, 0.133) * o.color.a * 2.0 * f.mid.w; }
+  if (o.kind == 10) {
+    let size = vec2<f32>(0.47, 0.41);
+    let at = vec2<f32>(o.world.x + 4.7, o.world.z + 3.1) / size;
+    let k = paved(at, size, 0.014, 0.041, blur);
+    tone = mix(vec3<f32>(0.296, 0.0194, 0.0091), vec3<f32>(0.456, 0.0382, 0.0168), k.x / 3.0);
+    let gleam = abs(fract(at) - vec2<f32>(0.4, 0.14)) - vec2<f32>(0.24, 0.04);
+    tone = mix(tone, vec3<f32>(1.0, 0.402, 0.223), 0.06 * (1.0 - smoothstep(0.0, 0.03, max(gleam.x, gleam.y))));
+    tone = mix(tone, vec3<f32>(0.127, 0.0097, 0.0048), k.y);
+    // lajota encerada: reflete um pouco do céu
+    own = vec3<f32>(0.024) * f.sun.w;
+  }
+  if (o.kind == 11) {
+    let size = vec2<f32>(0.6875, 0.2844);
+    let row = (o.world.z + 12.0) / size.y;
+    let k = paved(vec2<f32>(o.world.x / size.x + floor(row) * 0.5, row), size, 0.012, 0.04, blur);
+    tone = mix(mix(vec3<f32>(0.509, 0.376, 0.235), vec3<f32>(0.672, 0.539, 0.371), k.x / 3.0), vec3<f32>(0.352, 0.254, 0.162), k.y);
+    // a sombra dos carros vem na própria peça
+    tone = mix(tone, vec3<f32>(0.024, 0.0086, 0.0144), o.color.a);
+  }
+  if (o.kind == 12) {
+    let band = i32(floor((1.0 - o.color.r) * 16.0)) % 6;
+    tone = vec3<f32>(1.0, 0.871, 0.631);
+    if (band == 0) { tone = vec3<f32>(1.0, 0.342, 0.0); }
+    if (band == 2) { tone = vec3<f32>(0.799, 0.159, 0.082); }
+    if (band == 4) { tone = vec3<f32>(0.0, 0.392, 0.305); }
+    own = vec3<f32>(1.0, 0.445, 0.195) * 0.12 * f.dusk.w;
+  }
+  let toon = o.kind == 1;
+  let light = glow(o.world, n, toon);
+  return vec4<f32>(srgb(aces(tone * light * 0.31831 + own + select(0.017 * f.sun.w, 0.0, toon))), 1.0);
+}
+
+struct Water {
+  @builtin(position) clip: vec4<f32>,
+  @location(0) world: vec3<f32>,
+}
+@vertex fn vsSea(@location(0) at: vec3<f32>) -> Water {
+  return Water(f.viewProj * vec4<f32>(at, 1.0), at);
+}
+@fragment fn fsSea(o: Water) -> @location(0) vec4<f32> {
+  let way = o.world + turned() * f.view[3].xyz;
+  let dist = length(way);
+  let p = o.world.xz;
+  let t = f.info.z;
+  var c = sea(p, dist, way / dist, vec2<f32>(150.0, 330.0));
+  // espuma onde a água encontra a areia
+  let shore = p.y + 118.0 + sin(p.x * 0.21) * 1.2 + sin(t * 0.8 + p.x * 0.08) * 2.0;
+  if (shore > -3.2) {
+    c = mix(c, f.foam.rgb, smoothstep(-3.2, 0.0, shore) * smoothstep(0.50, 0.55, fbm(p * 1.6 + t * 0.12) + 0.12 * sin(shore * 2.4 - t)) * 0.7);
+  }
+  return vec4<f32>(srgb(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0))), 1.0);
+}
+@fragment fn fsSky(o: Back) -> @location(0) vec4<f32> {
+  return vec4<f32>(srgb(clamp(clouds(ray(o.at)), vec3<f32>(0.0), vec3<f32>(1.0))), 1.0);
 }
 
 // ---- Peças: cartas, monte e palitos, uma cópia por instância (pieces.as) ----

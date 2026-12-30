@@ -23,4 +23,11 @@ struct Frame {
   p = vec4<f32>(p.xyz + n * min(-p.z, 9.0) * 0.0019, 1.0);
   return f.proj * p;
 }
+// a paisagem não se mexe e já vem em metros
+@vertex fn vsScenery(@location(0) at: vec3<f32>, @location(1) normal: vec4<f32>) -> @builtin(position) vec4<f32> {
+  var p = f.view * vec4<f32>(at, 1.0);
+  let n = normalize((f.view * vec4<f32>(normal.xyz, 0.0)).xyz);
+  p = vec4<f32>(p.xyz + n * min(-p.z, 9.0) * 0.0019, 1.0);
+  return f.proj * p;
+}
 @fragment fn fs() -> @location(0) vec4<f32> { return vec4<f32>(0.169, 0.090, 0.125, 1.0); }

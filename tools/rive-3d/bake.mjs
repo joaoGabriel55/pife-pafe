@@ -1,4 +1,4 @@
-/** Gera rive/table3d/{day.bin,table.mesh,atlas.webp,cards.webp} a partir da cena do jogo. Precisa do Google Chrome. */
+/** Gera rive/table3d/{day.bin,table.mesh,hillside.mesh,atlas.webp,cards.webp} a partir da cena do jogo. Precisa do Google Chrome. */
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -9,8 +9,8 @@ import { KEYS, LOOP_MS } from '../../src/scene/day.ts'
 
 const out = new URL('../../rive/table3d/', import.meta.url)
 // A ordem é a que rive/table3d/daylight.as lê.
-const colors = ['low', 'mid', 'top', 'halo', 'core', 'disc', 'cloud', 'cloudSun', 'rim', 'deep', 'shallow', 'spec', 'foam', 'haze', 'sun', 'above', 'below', 'fill', 'tint']
-const numbers = ['stars', 'sunPower', 'abovePower', 'fillPower', 'env', 'lamp']
+const colors = ['low', 'mid', 'top', 'halo', 'core', 'disc', 'cloud', 'cloudSun', 'rim', 'deep', 'shallow', 'spec', 'foam', 'haze', 'sun', 'above', 'below', 'fill', 'tint', 'hillA', 'hillB', 'hillC']
+const numbers = ['stars', 'sunPower', 'abovePower', 'fillPower', 'env', 'lamp', 'bounce']
 const day = KEYS.flatMap(({ at, state }) => [at, ...colors.flatMap((c) => state[c].toArray()), ...state.body.toArray(), ...numbers.map((n) => state[n])])
 if (day.some((n) => !Number.isFinite(n))) throw new Error('day.ts tem um valor que não é número')
 writeFileSync(new URL('day.bin', out), new Float32Array([KEYS.length, LOOP_MS / 1000, ...day]))
@@ -53,6 +53,7 @@ try {
   }
   if (error !== null) throw new Error(error ?? 'a página não terminou em 30 s')
   writeFileSync(new URL('table.mesh', out), Buffer.from(await read('window.baked.mesh'), 'base64'))
+  writeFileSync(new URL('hillside.mesh', out), Buffer.from(await read('window.baked.hillside'), 'base64'))
   writeFileSync(new URL('atlas.webp', out), Buffer.from(await read('window.baked.atlas'), 'base64'))
   writeFileSync(new URL('cards.webp', out), Buffer.from(await read('window.baked.cards'), 'base64'))
   console.log(await read('JSON.stringify(window.baked.report)'))
