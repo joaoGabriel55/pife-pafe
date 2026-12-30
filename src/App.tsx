@@ -129,14 +129,12 @@ function Home({ joining, enter, dress }: { joining: boolean; enter: (name: strin
   )
 }
 
+/** O botão oficial do Ko-fi, sem o script deles: ele usa document.write, que não funciona numa página já aberta. */
 function Donate() {
   return (
-    <a className="donate" href="https://ko-fi.com/gabrielquaresma" target="_blank" rel="noreferrer">
-      <i aria-hidden>☕</i>
-      <span>
-        <b>{t.donate}</b>
-        <small>{t.donateHint}</small>
-      </span>
+    <a className="donate" lang="en" href="https://ko-fi.com/O5I528IC3A" target="_blank" rel="noreferrer">
+      <img src="/kofi-cup.png" alt="" width={20} height={16} />
+      Support me on Ko-fi
     </a>
   )
 }
