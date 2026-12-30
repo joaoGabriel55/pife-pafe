@@ -11,6 +11,23 @@ const kSun: Color = 0xFFFF9E00;
 const kWood: Color = 0xFF173440;
 const kGlass: Color = 0xDB173440;
 
+export function widthOf(font: Font, line: string, size: f32): f32 {
+    let style = new TextRunStyle(font);
+    style.size = size;
+    let text = new Text();
+    text.append(line, style);
+    let box = text.bounds();
+    return <f32>(box.v1.x - box.v0.x);
+}
+
+/** Onde um ponto da cena aparece na tela. */
+export function screenX(m: Mat4, x: f32, y: f32, z: f32, width: f32): f32 {
+    return ((m[0] * x + m[4] * y + m[8] * z + m[12]) / (m[3] * x + m[7] * y + m[11] * z + m[15]) + 1) / 2 * width;
+}
+export function screenY(m: Mat4, x: f32, y: f32, z: f32, height: f32): f32 {
+    return (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / (m[3] * x + m[7] * y + m[11] * z + m[15])) / 2 * height;
+}
+
 /** A última linha da placa: fora do jogo, ou o que a pessoa acabou de fazer. */
 export function said(match: Match, slot: i32, words: Words): string {
     let status = match.seats[slot].status;
@@ -20,12 +37,14 @@ export function said(match: Match, slot: i32, words: Words): string {
     return match.eventSlot == slot ? words.maybe("did " + match.event).replace("%", match.eventAmount.toString()) : "";
 }
 
-class Plate {
+export class Plate {
     view: ViewModel = ViewModel.create("Plate");
     private x: PropertyNumber;
     private y: PropertyNumber;
     clock: PropertyNumber;
     slot: i32 = 0;
+    centerX: f32 = 0;
+    centerY: f32 = 0;
     wide: f32 = 0;
     tall: f32 = 0;
 
@@ -37,6 +56,8 @@ class Plate {
 
     /** Centro da placa; a caixa de plates.rml tem 400 × 120. */
     move(centerX: f32, centerY: f32): void {
+        this.centerX = centerX;
+        this.centerY = centerY;
         let x = centerX - 200;
         let y = centerY - 60;
         // parada, a câmera ainda respira: menos de um décimo de ponto não se vê
@@ -64,12 +85,17 @@ export class Plates {
     }
 
     private measure(line: string, size: f32): f32 {
-        let style = new TextRunStyle(this.font);
-        style.size = size;
-        let text = new Text();
-        text.append(line, style);
-        let box = text.bounds();
-        return <f32>(box.v1.x - box.v0.x);
+        return widthOf(this.font, line, size);
+    }
+
+    /** A placa de um lugar, se estiver na tela. */
+    at(slot: i32): Plate? {
+        for (let i = 0; i < this.list.length; i++) {
+            if (this.plates[i].slot == slot) {
+                return this.plates[i];
+            }
+        }
+        return null;
     }
 
     /** Nome que cabe em `room` pontos, com reticências se precisar. */
@@ -149,11 +175,8 @@ export class Plates {
             let x = Mathf.sin(a) * 1.38;
             let z = Mathf.cos(a) * 1.38;
             let y: f32 = 1.66 + tall * <f32>(plate.slot == 2 ? 0.26 : -0.1);
-            let w = m[3] * x + m[7] * y + m[11] * z + m[15];
-            let sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2 * width;
-            let sy = (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2 * height;
             let half = plate.wide / 2 + 6;
-            plate.move(Mathf.max(half, Mathf.min(width - half, sx)), sy);
+            plate.move(Mathf.max(half, Mathf.min(width - half, screenX(m, x, y, z, width))), screenY(m, x, y, z, height));
         }
     }
 }

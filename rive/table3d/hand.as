@@ -8,7 +8,7 @@ import { Path } from "rive/path";
 import { Renderer } from "rive/renderer";
 import { Vector } from "rive/vector";
 import { arrange, melded } from "./cards";
-import { Match } from "./match";
+import { clockOf, Match } from "./match";
 
 const kColumns: i32 = 8;
 const kRows: i32 = 7;
@@ -110,6 +110,15 @@ export class Hand {
     private tall: f32 = 0;
     private step: f32 = 0;
 
+    // fim da rodada: os jogos de quem bateu, no lugar da mão
+    private melds: i32[][] = [];
+    private open: f32 = 0;
+    private clock: Path = rounded(160, 4, 2);
+    private ember: Paint = fill(0xFFD94F30);
+    private room: f32 = 0;
+    private clockX: f32 = 0;
+    private clockY: f32 = 0;
+
     private corners: VertexBuffer = new VertexBuffer();
     private halves: TriangleBuffer = new TriangleBuffer();
     private faces: Array<VertexBuffer?> = new Array<VertexBuffer?>(52);
@@ -161,6 +170,9 @@ export class Hand {
         let below: f32 = side == 0 && width <= 1100 ? 62 : 0;
         this.line = height - 14 - below - this.tall / 2;
         this.plateBottom = side > 0 ? this.tall + 38 : 14;
+        this.room = side > 0 ? width - side - 40 : width - 24;
+        this.clockX = this.barLeft + (width - 12 - this.barLeft) / 2;
+        this.clockY = height - this.barBottom + Mathf.min(14, this.barBottom - 5);
         this.corners.reset();
         let x = w / 2;
         let y = this.tall / 2;
@@ -187,6 +199,10 @@ export class Hand {
             }
         }
         this.cards = next;
+        this.melds = match.melds;
+        if (match.melds.length == 0) {
+            this.open = 0;
+        }
         this.sent = -1;
         if (!match.hand.includes(this.picked)) {
             this.picked = -1;
@@ -292,6 +308,9 @@ export class Hand {
     advance(seconds: f32): void {
         let k: f32 = 1 - Mathf.exp(-seconds * 16);
         this.sentFor += seconds;
+        if (this.melds.length > 0) {
+            this.open += (1 - this.open) * (1 - Mathf.exp(-seconds * 6));
+        }
         if (this.sentFor > 1.5) {
             this.sent = -1; // o servidor recusou: a carta volta para a mão
         }
@@ -316,8 +335,17 @@ export class Hand {
         }
     }
 
-    draw(renderer: Renderer, sheet: Image, drawn: i32): void {
+    draw(renderer: Renderer, sheet: Image, match: Match): void {
+        let drawn = match.drawn;
         if (this.cards.length == 0) {
+            this.spread(renderer, sheet);
+            let left = match.settled && !match.over ? clockOf(match) : 0;
+            if (left > 0) {
+                renderer.save();
+                renderer.transform(Mat2D(left, 0, 0, 1, this.clockX - 80 * (1 - left), this.clockY));
+                renderer.drawPath(this.clock, this.ember);
+                renderer.restore();
+            }
             return;
         }
         this.arms(renderer, false);
@@ -332,6 +360,34 @@ export class Hand {
         if (drag != null && this.dragged) {
             this.one(renderer, sheet, drag, drag.card == drawn, false);
         }
+    }
+
+    /** Os jogos lado a lado, no tamanho em que cabem na tela. */
+    private spread(renderer: Renderer, sheet: Image): void {
+        let groups = this.melds.length;
+        if (groups == 0) {
+            return;
+        }
+        // em larguras de carta: meia carta à mostra em cada jogo e um quarto entre eles
+        let span: f32 = <f32>groups * 0.75 - 0.25;
+        for (let i = 0; i < groups; i++) {
+            span += <f32>this.melds[i].length * 0.5;
+        }
+        let k = Mathf.min(1, this.room / (span * this.wide));
+        let x = this.wide * (1 - span) / 2;
+        renderer.save();
+        renderer.transform(Mat2D(k, 0, 0, k, this.middle, this.line - 40 * (1 - this.open)));
+        for (let i = 0; i < groups; i++) {
+            for (let j = 0; j < this.melds[i].length; j++) {
+                let card = new Held(this.melds[i][j]);
+                card.x = x;
+                card.alpha = this.open;
+                this.one(renderer, sheet, card, false, false);
+                x += this.wide * 0.5;
+            }
+            x += this.wide * 0.75;
+        }
+        renderer.restore();
     }
 
     private one(renderer: Renderer, sheet: Image, c: Held, drawn: bool, meld: bool): void {

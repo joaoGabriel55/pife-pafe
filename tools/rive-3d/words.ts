@@ -1,5 +1,6 @@
 /** Leva para a mesa do Rive os textos de src/i18n.ts, com % no lugar do que muda. Rode quando eles mudarem: npx tsx tools/rive-3d/words.ts */
 import { writeFileSync } from 'node:fs'
+import { RANKS } from '../../shared/cards'
 import type { WinReason } from '../../shared/protocol'
 import { LOCALES } from '../../src/i18n'
 
@@ -15,6 +16,7 @@ const words = Object.fromEntries(
       bet: t.bet(hole), setBet: t.setBet, place: t.place(hole), fold: t.fold, call: t.call(hole), less: t.less, more: t.more,
       champion: t.champion('%'), finishedWith: t.finishedWith('%'), collected: t.collected('%'), newGame: t.newGame, nextRound: t.nextRound, sort: t.sort,
       stick: t.sticks(1).replace('1', '%'), sticks: t.sticks(2).replace('2', '%'),
+      pot: t.pot, pile: t.pile, discardPile: t.discardPile, ...t.reactions, ranks: RANKS,
       dealer: t.dealer, FOLDED: t.folded, ELIMINATED: t.out,
       ...Object.fromEntries(EVENTS.map((kind) => [`did ${kind}`, t.event[kind](hole)])),
       ...Object.fromEntries(REASONS.map((reason) => [reason, t.won[reason]('%')])),

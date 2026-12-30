@@ -1,0 +1,47 @@
+<Rive version="1" kind="fragment">
+    <!-- Etiqueta deitada na mesa: pote, monte e lixo. notes.as escreve o texto e a leva ao lugar. -->
+    <Artboard isComponent="true" viewModelId="4:40" viewModelInstanceId="4:60" width="0" height="0" clip="false" styleId="4:5" x="800" y="1100" name="Tag" id="4:1">
+        <LayoutComponentStyle name="Artboard Style" id="4:5"/>
+        <LayoutComponent clip="false" width="240" height="40" styleId="4:9" name="Place" id="4:8">
+            <LayoutComponentStyle positionTypeValue="absolute" positionLeft="-999" positionLeftUnitsValue="points" positionTop="-60" positionTopUnitsValue="points" layoutAlignmentType="center" name="Place Style" id="4:9">
+                <DataBindContext sourcePathIds="4:40-4:45" propertyKey="516"/>
+                <DataBindContext sourcePathIds="4:40-4:46" propertyKey="518"/>
+            </LayoutComponentStyle>
+            <LayoutComponent clip="false" styleId="4:11" name="Pill" id="4:10">
+                <LayoutComponentStyle layoutWidthScaleType="hug" layoutHeightScaleType="hug" paddingLeft="8" paddingRight="8" paddingTop="2" paddingBottom="2" layoutAlignmentType="center" cornerRadiusTL="6" name="Pill Style" id="4:11"/>
+                <SemanticData role="text" name="Semantics">
+                    <DataBindContext sourcePathIds="4:40-4:42" propertyKey="983"/>
+                </SemanticData>
+                <Fill name="Fill">
+                    <SolidColor colorValue="D1173440" name="Color"><DataBindContext sourcePathIds="4:40-4:43" propertyKey="37"/></SolidColor>
+                </Fill>
+                <Text sizingValue="autoWidth" wrapValue="noWrap" alignValue="center" name="Label" id="4:20">
+                    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Participant"/>
+                    <TextStylePaint fontSize="15" fontAssetId="0:85" name="Label Style" id="4:21">
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFBF5E8" name="Color"><DataBindContext sourcePathIds="4:40-4:44" propertyKey="37"/></SolidColor>
+                        </Fill>
+                    </TextStylePaint>
+                    <TextValueRun styleId="4:21" text="Pote" name="Run"><DataBindContext sourcePathIds="4:40-4:41" propertyKey="268"/></TextValueRun>
+                </Text>
+            </LayoutComponent>
+        </LayoutComponent>
+    </Artboard>
+    <ComponentAsset artboardId="4:1" name="Tag"/>
+    <ViewModel defaultInstanceId="4:60" name="Tag" id="4:40">
+        <ViewModelPropertyString name="label" id="4:41"/>
+        <ViewModelPropertyString name="spoken" id="4:42"/>
+        <ViewModelPropertyColor name="fill" id="4:43"/>
+        <ViewModelPropertyColor name="ink" id="4:44"/>
+        <ViewModelPropertyNumber name="x" id="4:45"/>
+        <ViewModelPropertyNumber name="y" id="4:46"/>
+        <ViewModelInstance exports="true" name="Default" id="4:60">
+            <ViewModelInstanceString propertyValue="Pote" viewModelPropertyId="4:41"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="4:42"/>
+            <ViewModelInstanceColor propertyValue="D1173440" viewModelPropertyId="4:43"/>
+            <ViewModelInstanceColor propertyValue="FFFBF5E8" viewModelPropertyId="4:44"/>
+            <ViewModelInstanceNumber propertyValue="-999" viewModelPropertyId="4:45"/>
+            <ViewModelInstanceNumber propertyValue="-999" viewModelPropertyId="4:46"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>

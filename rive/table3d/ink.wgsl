@@ -6,7 +6,7 @@ struct Frame {
   groups: array<mat4x4<f32>, 10>,
   // x: unidade da posição, y: texel da sombra, z: relógio
   info: vec4<f32>,
-  // piscada de cada personagem
+  // expressão e piscada de cada personagem: quantos rostos pular no atlas
   blink: vec4<f32>,
   sun: vec4<f32>,
   above: vec4<f32>,

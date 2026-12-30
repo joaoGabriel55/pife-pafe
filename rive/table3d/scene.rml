@@ -10,10 +10,27 @@
                     <DataBindContext sourcePathIds="0:40-0:50" propertyKey="516"/>
                     <DataBindContext sourcePathIds="0:40-0:51" propertyKey="519"/>
                 </LayoutComponentStyle>
+                <!-- a minha fala, em cima dos botões -->
+                <Text sizingValue="autoHeight" alignValue="center" name="Mine" id="0:27">
+                    <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Participant"/>
+                    <SemanticData role="text" isLiveRegion="true" name="Semantics">
+                        <DataBindContext sourcePathIds="0:40-0:59" propertyKey="983"/>
+                    </SemanticData>
+                    <TextStylePaint fontSize="18" lineHeight="30" fontAssetId="0:85" name="Mine Style" id="0:28">
+                        <Fill name="Fill"><SolidColor colorValue="FF173440" name="Color"/></Fill>
+                        <TextStyleBackground cornerRadius="14" name="Pill">
+                            <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                            <Stroke thickness="14" join="round" name="Margin"><SolidColor colorValue="FFFFFFFF" name="Color"/></Stroke>
+                        </TextStyleBackground>
+                    </TextStylePaint>
+                    <TextValueRun styleId="0:28" text="" name="Run">
+                        <DataBindContext sourcePathIds="0:40-0:59" propertyKey="268"/>
+                    </TextValueRun>
+                </Text>
                 <Text sizingValue="autoHeight" alignValue="center" name="Prompt" id="0:22">
                     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Participant"/>
                     <SemanticData role="text" isLiveRegion="true" name="Semantics">
-                        <DataBindContext sourcePathIds="0:40-0:48" propertyKey="983"/>
+                        <DataBindContext sourcePathIds="0:40-0:60" propertyKey="983"/>
                     </SemanticData>
                     <TextStylePaint fontSize="18" lineHeight="30" fontAssetId="0:85" name="Prompt Style" id="0:23">
                         <Fill name="Fill"><SolidColor colorValue="FFFBF5E8" name="Color"/></Fill>
@@ -34,10 +51,51 @@
                     </ArtboardComponentList>
                 </LayoutComponent>
             </LayoutComponent>
+            <!-- a fala dos outros: a caixa tem tamanho fixo, com a ponta na borda de baixo -->
+            <LayoutComponent clip="false" width="400" height="60" styleId="0:34" name="Bubble" id="0:33">
+                <DataBindContext sourcePathIds="0:40-0:57" propertyKey="16"/>
+                <DataBindContext sourcePathIds="0:40-0:57" propertyKey="17"/>
+                <LayoutComponentStyle positionTypeValue="absolute" positionLeft="-999" positionLeftUnitsValue="points" positionTop="0" positionTopUnitsValue="points" layoutAlignmentType="topCenter" name="Bubble Style" id="0:34">
+                    <DataBindContext sourcePathIds="0:40-0:55" propertyKey="516"/>
+                    <DataBindContext sourcePathIds="0:40-0:56" propertyKey="518"/>
+                </LayoutComponentStyle>
+                <LayoutComponent clip="false" height="51" styleId="0:36" name="Bubble Pill" id="0:35">
+                    <LayoutComponentStyle layoutWidthScaleType="hug" paddingLeft="14" paddingRight="14" layoutAlignmentType="center" cornerRadiusTL="16" name="Bubble Pill Style" id="0:36"/>
+                    <SemanticData role="text" isLiveRegion="true" name="Semantics">
+                        <DataBindContext sourcePathIds="0:40-0:54" propertyKey="983"/>
+                    </SemanticData>
+                    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                    <Text sizingValue="autoWidth" wrapValue="noWrap" alignValue="center" name="Speech" id="0:37">
+                        <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Participant"/>
+                        <TextStylePaint fontSize="18" fontAssetId="0:85" name="Speech Style" id="0:38">
+                            <Fill name="Fill"><SolidColor colorValue="FF173440" name="Color"/></Fill>
+                        </TextStylePaint>
+                        <TextValueRun styleId="0:38" text="" name="Run">
+                            <DataBindContext sourcePathIds="0:40-0:54" propertyKey="268"/>
+                        </TextValueRun>
+                    </Text>
+                </LayoutComponent>
+                <!-- o layout estica a forma até a caixa dela: por isso a ponta tem uma só sua -->
+                <LayoutComponent clip="false" width="18" height="9" styleId="0:39" name="Tail" id="0:29">
+                    <LayoutComponentStyle positionTypeValue="absolute" positionLeft="191" positionLeftUnitsValue="points" positionTop="51" positionTopUnitsValue="points" name="Tail Style" id="0:39">
+                        <DataBindContext sourcePathIds="0:40-0:58" propertyKey="516"/>
+                    </LayoutComponentStyle>
+                    <Shape x="9" y="4.5" rotation="3.14159265" name="Tip">
+                        <Triangle width="18" height="9" name="Triangle"/>
+                        <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                    </Shape>
+                </LayoutComponent>
+            </LayoutComponent>
             <LayoutComponent clip="false" width="0" height="0" styleId="0:31" name="Plates" id="0:30">
                 <LayoutComponentStyle positionTypeValue="absolute" positionLeft="0" positionLeftUnitsValue="points" positionTop="0" positionTopUnitsValue="points" name="Plates Style" id="0:31"/>
                 <ArtboardComponentList name="Plate List" id="0:32">
                     <DataBindContext sourcePathIds="0:40-0:52" propertyKey="800"/>
+                </ArtboardComponentList>
+            </LayoutComponent>
+            <LayoutComponent clip="false" width="0" height="0" styleId="0:71" name="Tags" id="0:70">
+                <LayoutComponentStyle positionTypeValue="absolute" positionLeft="0" positionLeftUnitsValue="points" positionTop="0" positionTopUnitsValue="points" name="Tags Style" id="0:71"/>
+                <ArtboardComponentList name="Tag List" id="0:72">
+                    <DataBindContext sourcePathIds="0:40-0:53" propertyKey="800"/>
                 </ArtboardComponentList>
             </LayoutComponent>
             <ScriptedLayout scriptAssetId="0:80" name="Table" id="0:12">
@@ -55,7 +113,7 @@
     <!-- O que o app informa. elapsed: segundos desde o começo da partida; -1 sem partida.
          view: o JSON da partida, como o servidor mandou (View em shared/protocol.ts). locale: pt, en ou es.
          O que a cena responde. action: a jogada em JSON (Action), pronta para o servidor quando send disparar.
-         Uso interno (bar.as, plates.as): prompt, buttons, barLeft, barBottom, plates. -->
+         Uso interno (bar.as, plates.as, notes.as): todo o resto. -->
     <ViewModel defaultInstanceId="0:41" name="Match" id="0:40">
         <ViewModelPropertyNumber name="elapsed" id="0:42"/>
         <ViewModelPropertyString name="view" id="0:43"/>
@@ -67,6 +125,14 @@
         <ViewModelPropertyNumber name="barLeft" id="0:50"/>
         <ViewModelPropertyNumber name="barBottom" id="0:51"/>
         <ViewModelPropertyList name="plates" id="0:52"/>
+        <ViewModelPropertyList name="tags" id="0:53"/>
+        <ViewModelPropertyString name="bubble" id="0:54"/>
+        <ViewModelPropertyNumber name="bubbleX" id="0:55"/>
+        <ViewModelPropertyNumber name="bubbleY" id="0:56"/>
+        <ViewModelPropertyNumber name="bubbleSize" id="0:57"/>
+        <ViewModelPropertyNumber name="tailX" id="0:58"/>
+        <ViewModelPropertyString name="mine" id="0:59"/>
+        <ViewModelPropertyString name="heard" id="0:60"/>
         <ViewModelInstance exports="true" name="Default" id="0:41">
             <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:42"/>
             <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:43"/>
@@ -78,6 +144,14 @@
             <ViewModelInstanceNumber propertyValue="12" viewModelPropertyId="0:50"/>
             <ViewModelInstanceNumber propertyValue="190" viewModelPropertyId="0:51"/>
             <ViewModelInstanceList viewModelPropertyId="0:52"/>
+            <ViewModelInstanceList viewModelPropertyId="0:53"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:54"/>
+            <ViewModelInstanceNumber propertyValue="-999" viewModelPropertyId="0:55"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:56"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:57"/>
+            <ViewModelInstanceNumber propertyValue="200" viewModelPropertyId="0:58"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:59"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:60"/>
         </ViewModelInstance>
     </ViewModel>
     <ScriptAsset file="main.as" name="main" id="0:80"/>

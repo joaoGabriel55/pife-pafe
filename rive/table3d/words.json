@@ -28,6 +28,34 @@
   "sort": "Sort",
   "stick": "% matchstick",
   "sticks": "% matchsticks",
+  "pot": "Pot",
+  "pile": "Deck",
+  "discardPile": "Discards",
+  "good": [
+   "Born to play!"
+  ],
+  "bad": [
+   "Who cursed this deal?!"
+  ],
+  "hype": [
+   "Giddy up!!!",
+   "Let’s gooo!!"
+  ],
+  "ranks": [
+   "A",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "J",
+   "Q",
+   "K"
+  ],
   "dealer": "Dealer",
   "FOLDED": "Sitting out",
   "ELIMINATED": "Out",
@@ -125,6 +153,34 @@
   "sort": "Ordenar",
   "stick": "% fósforo",
   "sticks": "% fósforos",
+  "pot": "Pozo",
+  "pile": "Mazo",
+  "discardPile": "Descarte",
+  "good": [
+   "¡Nació para jugar!"
+  ],
+  "bad": [
+   "¿Quién me echó mal de ojo?"
+  ],
+  "hype": [
+   "¡Arre, toro!!!",
+   "¡Vamos, vamos!!"
+  ],
+  "ranks": [
+   "A",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "J",
+   "Q",
+   "K"
+  ],
   "dealer": "Repartidor",
   "FOLDED": "No juega",
   "ELIMINATED": "Fuera",
@@ -222,6 +278,35 @@
   "sort": "Organizar",
   "stick": "% palito",
   "sticks": "% palitos",
+  "pot": "Pote",
+  "pile": "Monte",
+  "discardPile": "Lixo",
+  "good": [
+   "Nasceu pro jogo!"
+  ],
+  "bad": [
+   "Ai enfiou o dedo no C* da morte"
+  ],
+  "hype": [
+   "Ê Boi!!!",
+   "Vamo baiacu!!",
+   "AAAH Fidilosa!"
+  ],
+  "ranks": [
+   "A",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "J",
+   "Q",
+   "K"
+  ],
   "dealer": "Carteador",
   "FOLDED": "Não joga",
   "ELIMINATED": "Fora",

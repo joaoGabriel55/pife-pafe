@@ -26,6 +26,8 @@ export function seatAngle(slot: i32, upright: bool): f32 {
     return slot == 0 ? 0 : slot == 1 ? side : slot == 2 ? Mathf.PI : -side;
 }
 
+const kLook: string[] = ["body", "outfit", "hair", "face", "glasses", "hat", "jewel", "skin", "hairColor", "shirt"];
+
 export class Seat {
     here: bool = false;
     name: string = "";
@@ -34,6 +36,10 @@ export class Seat {
     playing: bool = false;
     matches: i32 = 0;
     cards: i32 = 0;
+    /** Índices de LOOKS em shared/look.ts, na ordem de kLook. */
+    look: i32[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    /** 0 sorri, 1 gargalha, 2 pensa, 3 estranha, 4 blefa. */
+    mood: i32 = 0;
 }
 
 export class Match {
@@ -78,11 +84,44 @@ export class Match {
     eventSlot: i32 = 0;
     eventAmount: i32 = 0;
     fromPile: bool = true;
+    /** Os jogos de quem bateu, para mostrar no fim da rodada. */
+    melds: i32[][] = [];
+    /** Versão da mesa: sobe a cada novidade. */
+    version: i32 = 0;
+    /** Quem comenta esta novidade (-1 = ninguém) e em que tom: good, bad ou hype. */
+    talker: i32 = -1;
+    mood: string = "";
 }
 
 /** Quanto resta do prazo, de 1 a 0; 0 também quando não há prazo. */
 export function clockOf(match: Match): f32 {
     return <f32>Math.max(0, Math.min(1, match.left / match.limit));
+}
+
+/** Sorteio igual em todas as telas, como draw em src/reactions.ts. */
+export function lot(seed: string): u32 {
+    let h: u32 = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+        h = (h ^ <u32>seed.charCodeAt(i)) * 16777619;
+    }
+    return h >> 8;
+}
+
+/** Quem fala e em que tom, como reactionTo em src/reactions.ts. */
+function react(out: Match, code: string, active: i32[]): void {
+    if (out.lobby || out.event == "") {
+        return;
+    }
+    if (out.event == "DEAL") {
+        if (active.length > 0) {
+            let pick = lot(code + out.version.toString());
+            out.talker = active[<i32>((pick >> 1) % <u32>active.length)];
+            out.mood = pick % 2 == 1 ? "good" : "bad";
+        }
+    } else if ((out.event == "BET" && out.eventAmount >= 5) || (out.event == "DRAW" && !out.fromPile) || (out.event == "WIN" && out.reason != "WO")) {
+        out.talker = out.eventSlot;
+        out.mood = "hype";
+    }
 }
 
 /** Null se o texto não for uma partida: a cena fica como estava. */
@@ -101,6 +140,7 @@ export function readMatch(json: string): Match? {
             me = i;
         }
     }
+    let active: i32[] = [];
     let event = Dynamic.get(view, "event");
     if (event != null) {
         out.event = text(event, "kind");
@@ -115,11 +155,18 @@ export function readMatch(json: string): Match? {
         seat.status = text(players[i], "status");
         seat.dealer = text(players[i], "id") == text(view, "dealerId");
         seat.playing = seat.status != "ELIMINATED";
+        let look = Dynamic.get(players[i], "look");
+        for (let k = 0; k < kLook.length; k++) {
+            seat.look[k] = <i32>num(look, kLook[k], 0);
+        }
+        if (seat.status == "ACTIVE") {
+            active.push(slot);
+        }
         seat.matches = <i32>num(players[i], "matches", 0);
         seat.cards = <i32>num(players[i], "handCount", 0);
         if (i == me) {
             out.standing = text(players[i], "status");
-            out.skin = <i32>num(Dynamic.get(players[i], "look"), "skin", 0);
+            out.skin = seat.look[7];
         }
         if (event != null && text(event, "playerId") == text(players[i], "id")) {
             out.eventSlot = slot;
@@ -153,9 +200,25 @@ export function readMatch(json: string): Match? {
     if (result != null) {
         out.reason = text(result, "reason");
         out.amount = <i32>num(result, "amount", 0);
+        let melds = Dynamic.asArray(Dynamic.get(result, "melds"));
+        for (let i = 0; i < melds.length; i++) {
+            let from = Dynamic.asArray(melds[i]);
+            let meld: i32[] = [];
+            for (let j = 0; j < from.length; j++) {
+                meld.push(<i32>Dynamic.asNumber(from[j]));
+            }
+            out.melds.push(meld);
+        }
     }
     let most = -1;
     for (let i = 0; i < players.length; i++) {
+        // a expressão sai do que todos na mesa já sabem, como moodOf em src/scene/Table.tsx
+        let id = text(players[i], "id");
+        let seat = out.seats[slotOf(i, me, players.length)];
+        seat.mood = result != null ? (text(result, "winnerId") == id ? 1 : 3)
+            : seat.status == "FOLDED" ? 3
+            : out.event == "BET" && text(event, "playerId") == id ? 4
+            : text(view, "turnId") == id ? 2 : 0;
         let sticks = <i32>num(players[i], "matches", 0);
         if (text(players[i], "id") == text(view, "turnId")) {
             out.turn = text(players[i], "name");
@@ -180,5 +243,7 @@ export function readMatch(json: string): Match? {
     out.top = <i32>num(view, "discardTop", -1);
     out.thrown = <i32>num(view, "discardCount", 0);
     out.hold = num(view, "holdMs", 0) / 1000;
+    out.version = <i32>num(view, "v", 0);
+    react(out, text(view, "code"), active);
     return out;
 }

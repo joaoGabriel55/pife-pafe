@@ -6,7 +6,7 @@ struct Frame {
   groups: array<mat4x4<f32>, 10>,
   // x: unidade da posição, y: texel da sombra, z: relógio
   info: vec4<f32>,
-  // piscada de cada personagem
+  // expressão e piscada de cada personagem: quantos rostos pular no atlas
   blink: vec4<f32>,
   sun: vec4<f32>,
   above: vec4<f32>,
@@ -81,11 +81,24 @@ fn aces(v: vec3<f32>) -> vec3<f32> {
   let b = (a * (a + 0.0245786) - 0.000090537) / (a * (0.983729 * a + 0.4329510) + 0.238081);
   return clamp(vec3<f32>(dot(b, vec3<f32>(1.60475, -0.53108, -0.07367)), dot(b, vec3<f32>(-0.10208, 1.10813, -0.00605)), dot(b, vec3<f32>(-0.00327, -0.07276, 1.07602))), vec3<f32>(0.0), vec3<f32>(1.0));
 }
+/// Canto e tamanho de cada textura no atlas, em pixels: medidas de tools/rive-3d/bake.tsx.
+fn tileRect(tile: u32) -> vec4<f32> {
+  if (tile < 100u) { return vec4<f32>(f32(tile % 12u) * 160.0, f32(tile / 12u) * 160.0, 160.0, 160.0); }
+  if (tile < 102u) { return vec4<f32>(f32(tile - 100u) * 512.0, 1440.0, 512.0, 512.0); }
+  if (tile == 102u) { return vec4<f32>(1024.0, 1440.0, 512.0, 256.0); }
+  let k = tile - 103u;
+  if (k < 2u) { return vec4<f32>(1024.0 + f32(k) * 256.0, 1696.0, 256.0, 256.0); }
+  return vec4<f32>(1536.0 + f32(k % 2u) * 256.0, 1440.0 + f32(k / 4u) * 256.0, 256.0, 256.0);
+}
 fn tileAt(uv: vec2<f32>, tile: u32, dx: vec2<f32>, dy: vec2<f32>) -> vec4<f32> {
-  let corner = vec2<f32>(f32(tile % 4u), f32(tile / 4u));
+  let r = tileRect(tile);
   // folga de 8 pixels: nos níveis menores da textura o vizinho não vaza para dentro
-  let inside = clamp(uv, vec2<f32>(0.0157), vec2<f32>(0.9843));
-  return textureSampleGrad(atlas, smooth_, (corner + inside) * 0.25, dx * 0.25, dy * 0.25);
+  let inside = clamp(uv * r.zw, vec2<f32>(8.0), r.zw - 8.0);
+  let k = 1.0 / 2048.0;
+  // a estampa já traz a margem: o meio dela, de 240 pixels, é uma volta completa
+  let at = select(inside, uv * 240.0 + 8.0, tile > 102u);
+  let size = select(r.zw, vec2<f32>(240.0), tile > 102u);
+  return textureSampleGrad(atlas, smooth_, (r.xy + at) * k, dx * size * k, dy * size * k);
 }
 fn lit(world: vec3<f32>, n: vec3<f32>) -> f32 {
   let p = f.sunViewProj * vec4<f32>(world + n * 0.02, 1.0);
@@ -132,7 +145,8 @@ fn glow(world: vec3<f32>, n: vec3<f32>, toon: bool) -> vec3<f32> {
   // derivadas fora dos desvios, como o WGSL exige
   let udx = dpdx(o.uv); let udy = dpdy(o.uv);
   let adx = dpdx(at); let ady = dpdy(at);
-  let face = vec2<f32>(o.local.x / 0.38 + 0.5, 0.5 - o.local.y / 0.38);
+  // 0.38 m é o quadrado do rosto; só 72% dele têm desenho
+  let face = vec2<f32>(o.local.x / 0.2736 + 0.5, 0.5 - o.local.y / 0.2736);
   let fdx = dpdx(face); let fdy = dpdy(face);
   var base = linear(o.color.rgb);
   let mode = o.tag.x;

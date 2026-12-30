@@ -70,6 +70,31 @@ export class CardsTest extends Tests {
             expect.that(clockOf(readMatch(base + "99000}")!)).is(1);
             expect.that(clockOf(readMatch(base + "null}")!)).is(0);
         });
+        this.test("quem comenta a novidade", (expect: Expect): void => {
+            // valores de reactionTo, em src/reactions.ts, para a mesma mesa
+            let players = '"hand":[],"you":"a","status":"IN_PROGRESS","code":"KXQZA","players":[{"id":"a","status":"ACTIVE"},{"id":"b","status":"ACTIVE"},{"id":"c","status":"FOLDED"},{"id":"d","status":"ACTIVE"}],';
+            let deal = '"event":{"kind":"DEAL","playerId":"a"}}';
+            let seven = readMatch('{"v":7,' + players + deal)!;
+            expect.that(seven.talker).is(3);
+            expect.that(seven.mood).is("good");
+            let twelve = readMatch('{"v":12,' + players + deal)!;
+            expect.that(twelve.talker).is(0);
+            expect.that(twelve.mood).is("bad");
+            expect.that(readMatch('{"v":9,' + players + '"event":{"kind":"DRAW","from":"discard","playerId":"b"}}')!.talker).is(1);
+            expect.that(readMatch('{"v":9,' + players + '"event":{"kind":"DRAW","from":"pile","playerId":"b"}}')!.talker).is(-1);
+            expect.that(readMatch('{"v":9,' + players + '"result":{"winnerId":"b","reason":"BATIDA","amount":4,"melds":[[1,2,3],[7,8,9]]}}')!.melds[1][2]).is(9);
+        });
+        this.test("aparência e expressão", (expect: Expect): void => {
+            let base = '{"hand":[],"you":"a","turnId":"b","players":[{"id":"a","status":"ACTIVE"},{"id":"b","status":"ACTIVE","look":{"body":1,"outfit":3,"hair":4,"skin":5,"shirt":2}},{"id":"c","status":"FOLDED"},{"id":"d","status":"ACTIVE"}]';
+            let match = readMatch(base + ',"event":{"kind":"BET","playerId":"d","amount":1}}')!;
+            expect.that(match.seats[1].look.join()).is("1,3,4,0,0,0,0,5,0,2");
+            expect.that(match.seats[1].mood).is(2);
+            expect.that(match.seats[2].mood).is(3);
+            expect.that(match.seats[3].mood).is(4);
+            let end = readMatch(base + ',"result":{"winnerId":"b","reason":"WO","amount":4,"melds":[]}}')!;
+            expect.that(end.seats[1].mood).is(1);
+            expect.that(end.seats[3].mood).is(3);
+        });
         this.test("botões de cada momento", (expect: Expect): void => {
             expect.that(shown(new Match())).is("");
             let bet = playing();
@@ -107,7 +132,7 @@ export class CardsTest extends Tests {
             end.reason = "BATIDA";
             end.winner = "Zé";
             end.amount = 1;
-            expect.that(shown(end)).is("Zé bateu\nc1 um");
+            expect.that(shown(end)).is("Zé bateu\nc1 um\nn");
             end.over = true;
             expect.that(shown(end)).is("Zé!\nf1 um N");
         });

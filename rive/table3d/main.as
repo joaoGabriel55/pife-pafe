@@ -18,13 +18,13 @@ import { BlendFactor, BufferUsage, CompareFunction, CullMode, Filter, IndexForma
 import { Daylight, Level, Tone } from "./daylight";
 import { Bar } from "./bar";
 import { Hand } from "./hand";
+import { Notes } from "./notes";
+import { kStride, People } from "./people";
 import { Match, readMatch, seatAngle } from "./match";
 import { kPieceStride, kPlaceStride, Pieces } from "./pieces";
 import { Plates } from "./plates";
 import { Quality } from "./quality";
 
-const kStride: u32 = 24;
-const kHead: u32 = 20;
 const kGroups: i32 = 10;
 const kFrameBytes: u32 = (4 + 10) * 64 + 24 * 16;
 const kSamples: u32 = 4;
@@ -147,6 +147,7 @@ export class Main extends Layout {
     hand: Hand = new Hand();
     bar: Bar? = null;
     plates: Plates? = null;
+    notes: Notes? = null;
     model: ViewModel? = null;
     pieces: Pieces? = null;
     cards: Image? = null;
@@ -173,7 +174,6 @@ export class Main extends Layout {
     glassPipe: GPUPipeline? = null;
     glassFrame: GPUBindGroup? = null;
     glassTextures: GPUBindGroup? = null;
-    glassCount: u32 = 0;
     backPipe: GPUPipeline? = null;
     backFrame: GPUBindGroup? = null;
     backTextures: GPUBindGroup? = null;
@@ -185,8 +185,6 @@ export class Main extends Layout {
     resolveView: GPUTextureView? = null;
     shade: GPUTexture? = null;
     shadeView: GPUTextureView? = null;
-    vertices: GPUBuffer? = null;
-    indices: GPUBuffer? = null;
     frame: GPUBuffer? = null;
     bytes: ArrayBuffer = new ArrayBuffer(<i32>kFrameBytes);
     shadowPipe: GPUPipeline? = null;
@@ -197,9 +195,9 @@ export class Main extends Layout {
     sceneFrame: GPUBindGroup? = null;
     textures: GPUBindGroup? = null;
     atlas: Image? = null;
-    indexCount: u32 = 0;
-    inkCount: u32 = 0;
-    unit: f32 = 0;
+    people: People? = null;
+    // quanto cada vizinho se inclina para a mesa: 1 na vez dele
+    lean: f32[] = [0, 0, 0];
     time: f32 = 0;
     width: f32 = 0;
     height: f32 = 0;
@@ -237,6 +235,7 @@ export class Main extends Layout {
             let font = context.font("barlow");
             if (font != null) {
                 this.plates = new Plates(match, font);
+                this.notes = new Notes(match, font);
             }
             if (words != null) {
                 this.bar = new Bar(match, words.toArrayBuffer());
@@ -248,21 +247,7 @@ export class Main extends Layout {
         }
         this.canvas = canvas;
         this.day = new Daylight(day.toArrayBuffer());
-        let data = blob.toArrayBuffer();
-        let head = changetype<usize>(data);
-        let count = load<u32>(head);
-        let indexCount = load<u32>(head + 4);
-        this.glassCount = load<u32>(head + 12);
-        this.indexCount = indexCount - this.glassCount;
-        this.inkCount = load<u32>(head + 8);
-        this.unit = load<f32>(head + 16);
-        let vertexBytes = count * kStride;
-        let vertices = new GPUBuffer(BufferUsage.vertex, vertexBytes);
-        vertices.update(0, data, kHead, vertexBytes);
-        let indices = new GPUBuffer(BufferUsage.index, indexCount * 4);
-        indices.update(0, data, kHead + vertexBytes, indexCount * 4);
-        this.vertices = vertices;
-        this.indices = indices;
+        this.people = new People(blob.toArrayBuffer());
         let frame = new GPUBuffer(BufferUsage.uniform, kFrameBytes);
         this.frame = frame;
 
@@ -444,6 +429,7 @@ export class Main extends Layout {
                 this.match = next;
                 this.wait = 0;
                 this.pieces!.tell(next, this.upright());
+                this.people!.tell(next);
                 this.hand.tell(next);
             }
         }
@@ -458,6 +444,9 @@ export class Main extends Layout {
             bar.advance(this.match, this.hand.picked, this.canDraw(), this.wait > 0);
         }
         this.pieces!.advance(<f32>seconds);
+        for (let s = 0; s < 3; s++) {
+            this.lean[s] += ((this.match.turnSlot == s + 1 ? 1 : 0) - this.lean[s]) * (1 - Mathf.exp(<f32>-seconds * 8));
+        }
         this.hand.advance(<f32>seconds);
         if (this.clock >= 0) {
             this.clock += seconds;
@@ -479,6 +468,8 @@ export class Main extends Layout {
         if (plates != null && bar != null) {
             plates.tell(this.match, bar.words!, this.width, this.upright());
             plates.place(this.match, this.camera, this.width, this.height, this.tall(), this.upright(), this.hand.plateBottom);
+            this.notes!.tell(this.match, bar.words!);
+            this.notes!.place(this.match, plates, this.camera, this.width, this.height, this.tall(), seconds);
         }
         return true;
     }
@@ -529,21 +520,26 @@ export class Main extends Layout {
             let angle = seatAngle(s, this.upright());
             let t = this.time + <f32>s * 1.7;
             let seat = Mat4.fromTranslation(Mathf.sin(angle) * 1.38, 0, Mathf.cos(angle) * 1.38) * Mat4.fromRotationY(angle + Mathf.PI);
-            let body = seat * Mat4.fromTranslation(0, 0.5, 0) * Mat4.fromRotationX(Mathf.sin(t * 1.2) * 0.012 + 0.01);
+            // movimentos de Person em src/scene/People.tsx
+            let who = this.match.seats[s];
+            let lean = this.lean[s - 1];
+            let hop: f32 = who.mood == 1 ? Mathf.abs(Mathf.sin(t * 7)) * 0.03 : 0;
+            let nod: f32 = 0.03 + Mathf.sin(t * 0.8) * 0.03;
+            let body = seat * Mat4.fromTranslation(0, 0.5 + hop, 0) * Mat4.fromRotationX(Mathf.sin(t * 1.2) * 0.012 + 0.01 + lean * 0.04);
             let head = body * Mat4.fromTranslation(0, 0.675, 0)
-                * Mat4.fromRotationX(0.03 + Mathf.sin(t * 0.8) * 0.03) * Mat4.fromRotationY(Mathf.sin(t * 0.45) * 0.22) * Mat4.fromRotationZ(Mathf.sin(t * 0.6) * 0.04);
+                * Mat4.fromRotationX(nod + (0.13 - nod) * lean) * Mat4.fromRotationY(Mathf.sin(t * 0.45) * (0.22 - lean * 0.16)) * Mat4.fromRotationZ(Mathf.sin(t * 0.6) * 0.04 + <f32>(who.mood == 3 ? 0.1 : 0));
             let at = 256 + <u32>(s * 3 - 2) * 64;
             this.bodies[s - 1] = body;
             // lugar vazio: a cadeira e a pessoa vão para além do alcance da câmera
             let away = Mat4.fromTranslation(0, -1000, 0);
-            let who = this.match.seats[s];
             (who.here ? seat : away).writeToBuffer(this.bytes, at);
             (who.playing ? body : away).writeToBuffer(this.bytes, at + 64);
             (who.playing ? head : away).writeToBuffer(this.bytes, at + 128);
-            blink[s - 1] = t % 3.7 < 0.13 ? 1 : 0;
+            // no atlas, cada expressão tem a de olho aberto e a de olho fechado
+            blink[s - 1] = <f32>who.mood * 2 + <f32>(t % 3.7 < 0.13 ? 1 : 0);
         }
         let at: u32 = 256 + kGroups * 64;
-        this.vec(at, this.unit, 0.75 / <f32>this.shadeSize, this.time, 0);
+        this.vec(at, this.people!.unit, 0.75 / <f32>this.shadeSize, this.time, 0);
         this.vec(at + 16, blink[0], blink[1], blink[2], 0);
         let day = this.day!;
         let above = day.level(Level.abovePower);
@@ -650,9 +646,8 @@ export class Main extends Layout {
         let pass = canvas.beginRenderPass(shadowPass);
         pass.setPipeline(this.shadowPipe!);
         pass.setBindGroup(0, this.shadowFrame!);
-        pass.setVertexBuffer(0, this.vertices!);
-        pass.setIndexBuffer(this.indices!, IndexFormat.uint32);
-        pass.drawIndexed(this.indexCount);
+        this.people!.bind(pass);
+        this.people!.drawSolid(pass);
         pass.setPipeline(this.pieceShadowPipe!);
         pass.setBindGroup(0, this.pieceShadowFrame!);
         this.pieces!.draw(pass);
@@ -670,15 +665,14 @@ export class Main extends Layout {
         scenePass.color = [color];
         scenePass.depthView = this.depthView;
         let pass = canvas.beginRenderPass(scenePass);
-        pass.setVertexBuffer(0, this.vertices!);
-        pass.setIndexBuffer(this.indices!, IndexFormat.uint32);
+        this.people!.bind(pass);
         pass.setPipeline(this.scenePipe!);
         pass.setBindGroup(0, this.sceneFrame!);
         pass.setBindGroup(1, this.textures!);
-        pass.drawIndexed(this.indexCount);
+        this.people!.drawSolid(pass);
         pass.setPipeline(this.inkPipe!);
         pass.setBindGroup(0, this.inkFrame!);
-        pass.drawIndexed(this.inkCount);
+        this.people!.drawInk(pass);
         pass.setPipeline(this.piecePipe!);
         pass.setBindGroup(0, this.pieceFrame!);
         pass.setBindGroup(1, this.pieceTextures!);
@@ -688,18 +682,17 @@ export class Main extends Layout {
         pass.setBindGroup(1, this.backTextures!);
         pass.draw(3);
         // o vidro por último, para o fundo aparecer através dele
-        pass.setVertexBuffer(0, this.vertices!);
-        pass.setIndexBuffer(this.indices!, IndexFormat.uint32);
+        this.people!.bind(pass);
         pass.setPipeline(this.glassPipe!);
         pass.setBindGroup(0, this.glassFrame!);
         pass.setBindGroup(1, this.glassTextures!);
-        pass.drawIndexed(this.glassCount, 1, this.indexCount);
+        this.people!.drawGlass(pass);
         pass.finish();
 
         renderer.save();
         renderer.transform(Mat2D.withScale(this.width / <f32>canvas.width, this.height / <f32>canvas.height));
         renderer.drawImage(canvas.image, ImageSampler(), BlendMode.srcOver, 1);
         renderer.restore();
-        this.hand.draw(renderer, this.cards!, this.match.drawn);
+        this.hand.draw(renderer, this.cards!, this.match);
     }
 }

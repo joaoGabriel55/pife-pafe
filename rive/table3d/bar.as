@@ -32,6 +32,15 @@ export class Words {
     card(card: i32): string {
         return Dynamic.asString(Dynamic.asArray(Dynamic.get(this.from, "cards"))[card % 52]);
     }
+    /** Só o número ou a letra da carta. */
+    short(card: i32): string {
+        return Dynamic.asString(Dynamic.asArray(Dynamic.get(this.from, "ranks"))[card % 13]);
+    }
+    /** A versão da mesa escolhe a frase, para todos lerem a mesma. */
+    line(mood: string, version: i32): string {
+        let lines = Dynamic.asArray(Dynamic.get(this.from, mood));
+        return Dynamic.asString(lines[version % lines.length]);
+    }
 }
 
 /** O que a barra diz e oferece agora. `drawing`: a compra está liberada. `amount`: aposta escolhida. */
@@ -49,7 +58,7 @@ export function offer(match: Match, words: Words, picked: i32, drawing: bool, am
         return prompt;
     }
     if (match.settled) {
-        return match.winner == "" ? words.say("nextRound") : words.fill(match.reason, match.winner) + "\n" + words.fill("collected", words.sticks(match.amount));
+        return match.winner == "" ? words.say("nextRound") : words.fill(match.reason, match.winner) + "\n" + words.fill("collected", words.sticks(match.amount)) + "\n" + words.say("nextRound");
     }
     if (match.rebate) {
         prompt = words.say("rebateReady");
@@ -117,6 +126,7 @@ export class Bar {
     private all: Dynamic?;
     private locale: PropertyString;
     private prompt: PropertyString;
+    private heard: PropertyString;
     private list: PropertyList;
     private slots: Slot[] = [];
     words: Words? = null;
@@ -131,6 +141,7 @@ export class Bar {
         this.all = parseJson(String.UTF8.decode(json)).value;
         this.locale = view.getString("locale")!;
         this.prompt = view.getString("prompt")!;
+        this.heard = view.getString("heard")!;
         this.list = view.getList("buttons")!;
         for (let i = 0; i < 4; i++) {
             this.slots.push(new Slot());
@@ -157,6 +168,13 @@ export class Bar {
         let choices: Choice[] = [];
         // durante a espera os botões continuam no lugar, apagados
         this.prompt.value = offer(match, words, picked, drawing || busy, this.amount(), choices);
+        let heard = this.prompt.value;
+        for (let i = 0; i < match.melds.length; i++) {
+            for (let j = 0; j < match.melds[i].length; j++) {
+                heard += (j == 0 ? "\n" : ", ") + words.card(match.melds[i][j]);
+            }
+        }
+        this.heard.value = heard;
         while (this.list.length > choices.length) {
             this.list.pop();
         }
