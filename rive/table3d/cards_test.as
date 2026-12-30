@@ -50,6 +50,25 @@ export class CardsTest extends Tests {
             expect.that(slotOf(1, 0, 2)).is(2);
             expect.that(slotOf(2, 0, 3)).is(3);
         });
+        this.test("mão pelo teclado", (expect: Expect): void => {
+            let hand = new Hand();
+            hand.resize(412, 915);
+            let match = new Match();
+            match.hand = [5, 6, 7, 20];
+            hand.tell(match);
+            hand.shift(20, -1);
+            expect.that(hand.ids().join()).is("5,6,20,7");
+            hand.shift(5, -1);
+            hand.shift(7, 1);
+            expect.that(hand.ids().join()).is("5,6,20,7");
+            hand.shift(5, 9);
+            expect.that(hand.ids().join()).is("6,20,7,5");
+            hand.shift(99, 1);
+            hand.pick(7);
+            expect.that(hand.picked).is(7);
+            hand.pick(7);
+            expect.that(hand.picked).is(-1);
+        });
         this.test("toque na prévia do lixo", (expect: Expect): void => {
             let hand = new Hand();
             hand.resize(412, 915);

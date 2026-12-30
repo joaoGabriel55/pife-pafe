@@ -9,6 +9,14 @@
                 <DataBindContext sourcePathIds="2:40-2:43" propertyKey="983"/>
                 <DataBindContext sourcePathIds="2:40-2:45" propertyKey="1002"/>
             </SemanticData>
+            <FocusData canTouch="false" name="Focus"/>
+            <!-- anel do foco -->
+            <LayoutComponent clip="false" styleId="2:13" opacity="0" name="Ring" id="2:12">
+                <DataBindContext sourcePathIds="2:40-2:49" propertyKey="18"/>
+                <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="auto" heightUnitsValue="auto" positionLeft="-5" positionLeftUnitsValue="points" positionRight="-5" positionRightUnitsValue="points" positionTop="-5" positionTopUnitsValue="points" positionBottom="-5" positionBottomUnitsValue="points" cornerRadiusTL="14" name="Ring Style" id="2:13"/>
+                <Stroke thickness="8" name="Dark"><SolidColor colorValue="FF2B1720" name="Color"/></Stroke>
+                <Stroke thickness="4" name="Sun"><SolidColor colorValue="FFFFB734" name="Color"/></Stroke>
+            </LayoutComponent>
             <Fill name="Fill">
                 <SolidColor colorValue="FFFBF5E8" name="Color">
                     <DataBindContext sourcePathIds="2:40-2:44" propertyKey="37"/>
@@ -47,10 +55,26 @@
                 <ListenerInputTypeSemantic listenerTypeValue="semanticAction">
                     <SemanticInput actionType="tap"/>
                 </ListenerInputTypeSemantic>
+                <ListenerInputTypeKeyboard listenerTypeValue="keyboard">
+                    <KeyboardInput keyType="enter" keyPhase="1"/>
+                    <KeyboardInput keyType="space" keyPhase="1"/>
+                </ListenerInputTypeKeyboard>
                 <ListenerViewModelChange>
                     <BindablePropertyTrigger propertyValue="1">
                         <DataBindContext sourcePathIds="2:40-2:47" propertyKey="686" direction="true"/>
                     </BindablePropertyTrigger>
+                </ListenerViewModelChange>
+            </StateMachineListener>
+            <StateMachineListener targetId="2:10" name="Focused">
+                <ListenerInputType listenerTypeValue="focus"/>
+                <ListenerViewModelChange>
+                    <BindablePropertyNumber propertyValue="1"><DataBindContext sourcePathIds="2:40-2:49" propertyKey="636" direction="true"/></BindablePropertyNumber>
+                </ListenerViewModelChange>
+            </StateMachineListener>
+            <StateMachineListener targetId="2:10" name="Blurred">
+                <ListenerInputType listenerTypeValue="blur"/>
+                <ListenerViewModelChange>
+                    <BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="2:40-2:49" propertyKey="636" direction="true"/></BindablePropertyNumber>
                 </ListenerViewModelChange>
             </StateMachineListener>
         </StateMachine>
@@ -66,6 +90,7 @@
         <ViewModelPropertyNumber name="alpha" id="2:46"/>
         <ViewModelPropertyTrigger name="press" id="2:47"/>
         <ViewModelPropertyColor name="ink" id="2:48"/>
+        <ViewModelPropertyNumber name="ring" id="2:49"/>
         <ViewModelInstance exports="true" name="Default" id="2:60">
             <ViewModelInstanceString propertyValue="Botão" viewModelPropertyId="2:41"/>
             <ViewModelInstanceString propertyValue="" viewModelPropertyId="2:42"/>
@@ -75,6 +100,7 @@
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="2:46"/>
             <ViewModelInstanceTrigger viewModelPropertyId="2:47"/>
             <ViewModelInstanceColor propertyValue="FF173440" viewModelPropertyId="2:48"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="2:49"/>
         </ViewModelInstance>
     </ViewModel>
 </Rive>

@@ -35,6 +35,7 @@ function Play() {
       onLoad: () => {
         fit()
         const table = r.viewModelInstance!
+        table.boolean('calm')!.value = params.has('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches
         table.string('locale')!.value = pickLocale([params.get('lang'), ...navigator.languages])
         table.trigger('send')!.on(() => act(JSON.parse(table.string('action')!.value) as Action))
         setRive(r)

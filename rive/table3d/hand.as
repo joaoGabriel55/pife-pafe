@@ -105,13 +105,17 @@ export class Hand {
     barBottom: f32 = 0;
     plateBottom: f32 = 14;
     // prévia da carta do lixo: em pé e legível, porque a da mesa fica deitada e pequena
-    private top: Held = new Held(-1);
+    private last: Held = new Held(-1);
     private topSize: f32 = 0;
     private middle: f32 = 0;
     private line: f32 = 0;
-    private wide: f32 = 0;
-    private tall: f32 = 0;
-    private step: f32 = 0;
+    wide: f32 = 0;
+    tall: f32 = 0;
+    step: f32 = 0;
+    /** Carta com o foco do teclado. */
+    focused: i32 = -1;
+    /** Menos movimento: tudo vai direto ao lugar. */
+    calm: bool = false;
 
     // fim da rodada: os jogos de quem bateu, no lugar da mão
     private melds: i32[][] = [];
@@ -130,6 +134,8 @@ export class Hand {
     private bar: Path = new Path();
     private shadow: Paint = fill(0x4D140500);
     private sun: Paint = fill(0xFFFFB734);
+    private haloDark: Paint = new Paint();
+    private haloSun: Paint = new Paint();
     private felt: Paint = fill(0xFF0F6B41);
     private skin: Paint = fill(kSkins[0]);
     private shade: Paint = fill(0x332B1720);
@@ -145,6 +151,11 @@ export class Hand {
     constructor() {
         this.halves.add(0, 1, 2);
         this.halves.add(0, 2, 3);
+        this.haloDark.style = this.haloSun.style = PaintStyle.stroke;
+        this.haloDark.color = kInk;
+        this.haloDark.thickness = 9;
+        this.haloSun.color = 0xFFFFB734;
+        this.haloSun.thickness = 5;
         this.ink.style = PaintStyle.stroke;
         this.ink.color = kInk;
         this.ink.thickness = 5;
@@ -231,7 +242,42 @@ export class Hand {
         this.cards = next;
     }
 
-    private ids(): i32[] {
+    /** Escolhe a carta, ou desiste dela. */
+    pick(card: i32): void {
+        this.picked = this.picked == card ? -1 : card;
+    }
+
+    /** Leva a carta `by` lugares para o lado. */
+    shift(card: i32, by: i32): void {
+        let at = this.ids().indexOf(card);
+        if (at < 0) {
+            return;
+        }
+        this.put(this.cards[at], at, <i32>Math.max(0, Math.min(this.cards.length - 1, at + by)));
+    }
+
+    private put(c: Held, at: i32, to: i32): void {
+        if (at != to) {
+            this.cards.splice(at, 1);
+            let rest = this.cards.splice(to);
+            this.cards.push(c);
+            this.cards = this.cards.concat(rest);
+        }
+    }
+
+    /** Lado esquerdo e topo das cartas em repouso. */
+    leftOf(index: i32): f32 {
+        return this.middle + (<f32>index - <f32>(this.cards.length - 1) / 2) * this.step - this.wide / 2;
+    }
+    get top(): f32 {
+        return this.line - this.tall / 2;
+    }
+
+    inMelds(): bool[] {
+        return melded(this.ids());
+    }
+
+    ids(): i32[] {
         let out: i32[] = [];
         for (let i = 0; i < this.cards.length; i++) {
             out.push(this.cards[i].card);
@@ -280,13 +326,7 @@ export class Hand {
         let n = this.cards.length;
         let to = <i32>Mathf.floor((x - this.middle) / this.step + <f32>n / 2);
         to = <i32>Math.max(0, Math.min(n - 1, to));
-        let at = this.cards.indexOf(c);
-        if (at != to) {
-            this.cards.splice(at, 1);
-            let rest = this.cards.splice(to);
-            this.cards.push(c);
-            this.cards = this.cards.concat(rest);
-        }
+        this.put(c, this.cards.indexOf(c), to);
     }
 
     /** Solta a carta. Devolve a que deve ser descartada, ou -1. */
@@ -299,7 +339,7 @@ export class Hand {
             return -1;
         }
         if (!this.dragged) {
-            this.picked = this.picked == c.card ? -1 : c.card;
+            this.pick(c.card);
         } else if (pulled && canThrow) {
             this.sent = c.card;
             this.sentFor = 0;
@@ -309,10 +349,10 @@ export class Hand {
     }
 
     advance(seconds: f32): void {
-        let k: f32 = 1 - Mathf.exp(-seconds * 16);
+        let k: f32 = this.calm ? 1 : 1 - Mathf.exp(-seconds * 16);
         this.sentFor += seconds;
         if (this.melds.length > 0) {
-            this.open += (1 - this.open) * (1 - Mathf.exp(-seconds * 6));
+            this.open += (1 - this.open) * (this.calm ? 1 : 1 - Mathf.exp(-seconds * 6));
         }
         if (this.sentFor > 1.5) {
             this.sent = -1; // o servidor recusou: a carta volta para a mão
@@ -340,26 +380,26 @@ export class Hand {
 
     /** Mostra a carta em pé, com a base em (x, bottom); -1 esconde. */
     show(card: i32, x: f32, bottom: f32, wide: f32): void {
-        this.top.card = card;
-        this.top.x = x;
+        this.last.card = card;
+        this.last.x = x;
         this.topSize = wide / this.wide;
-        this.top.y = bottom - this.tall * this.topSize / 2;
+        this.last.y = bottom - this.tall * this.topSize / 2;
     }
 
     /** O toque caiu na prévia? */
     onTop(x: f32, y: f32): bool {
-        return this.top.card >= 0 && Mathf.abs(x - this.top.x) <= this.wide * this.topSize / 2 && Mathf.abs(y - this.top.y) <= this.tall * this.topSize / 2;
+        return this.last.card >= 0 && Mathf.abs(x - this.last.x) <= this.wide * this.topSize / 2 && Mathf.abs(y - this.last.y) <= this.tall * this.topSize / 2;
     }
 
     /** `glow`: a carta pode ser comprada. */
     drawTop(renderer: Renderer, sheet: Image, glow: bool): void {
-        if (this.top.card < 0) {
+        if (this.last.card < 0) {
             return;
         }
         let k = this.topSize;
         renderer.save();
-        renderer.transform(Mat2D(k, 0, 0, k, this.top.x, this.top.y));
-        let card = new Held(this.top.card);
+        renderer.transform(Mat2D(k, 0, 0, k, this.last.x, this.last.y));
+        let card = new Held(this.last.card);
         card.alpha = 1;
         this.one(renderer, sheet, card, glow, false);
         renderer.restore();
@@ -379,16 +419,33 @@ export class Hand {
             return;
         }
         this.arms(renderer, false);
-        let groups = melded(this.ids());
+        let groups = this.inMelds();
         for (let i = 0; i < this.cards.length; i++) {
             if (!(this.cards[i] == this.drag && this.dragged)) {
                 this.one(renderer, sheet, this.cards[i], this.cards[i].card == drawn, groups[i]);
             }
         }
         this.arms(renderer, true);
+        this.halo(renderer);
         let drag = this.drag;
         if (drag != null && this.dragged) {
             this.one(renderer, sheet, drag, drag.card == drawn, false);
+        }
+    }
+
+    /** Anel do foco, por cima de tudo: as vizinhas e o polegar não o escondem. */
+    private halo(renderer: Renderer): void {
+        for (let i = 0; i < this.cards.length; i++) {
+            let c = this.cards[i];
+            if (c.card == this.focused) {
+                let cos = Mathf.cos(c.turn);
+                let sin = Mathf.sin(c.turn);
+                renderer.save();
+                renderer.transform(Mat2D(cos, sin, -sin, cos, c.x, c.y));
+                renderer.drawPath(this.ring, this.haloDark);
+                renderer.drawPath(this.ring, this.haloSun);
+                renderer.restore();
+            }
         }
     }
 

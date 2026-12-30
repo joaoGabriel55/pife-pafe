@@ -31,6 +31,9 @@
   "pot": "Pot",
   "pile": "Deck",
   "discardPile": "Discards",
+  "yourHand": "Your hand",
+  "inMeld": "in a meld",
+  "justDrawn": "just drawn",
   "good": [
    "Born to play!"
   ],
@@ -141,6 +144,9 @@
   "pot": "Pozo",
   "pile": "Mazo",
   "discardPile": "Descarte",
+  "yourHand": "Tu mano",
+  "inMeld": "en juego",
+  "justDrawn": "recién robada",
   "good": [
    "¡Nació para jugar!"
   ],
@@ -251,6 +257,9 @@
   "pot": "Pote",
   "pile": "Monte",
   "discardPile": "Lixo",
+  "yourHand": "Sua mão",
+  "inMeld": "em jogo",
+  "justDrawn": "recém-comprada",
   "good": [
    "Nasceu pro jogo!"
   ],

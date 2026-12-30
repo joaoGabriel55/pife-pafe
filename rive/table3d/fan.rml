@@ -1,0 +1,99 @@
+<Rive version="1" kind="fragment">
+    <!-- Um lugar da mão para o teclado e o leitor de tela. Não desenha nada: quem desenha a carta e o anel de foco é hand.as; quem leva a caixa ao lugar é fan.as. -->
+    <Artboard isComponent="true" viewModelId="5:40" viewModelInstanceId="5:60" defaultStateMachineId="5:7" width="0" height="0" clip="false" styleId="5:5" x="1000" y="1100" name="Card" id="5:1">
+        <LayoutComponentStyle name="Artboard Style" id="5:5"/>
+        <LayoutComponent clip="false" width="60" height="100" styleId="5:9" name="Place" id="5:8">
+            <DataBindContext sourcePathIds="5:40-5:44" propertyKey="7"/>
+            <DataBindContext sourcePathIds="5:40-5:45" propertyKey="8"/>
+            <LayoutComponentStyle positionTypeValue="absolute" positionLeft="-999" positionLeftUnitsValue="points" positionTop="0" positionTopUnitsValue="points" name="Place Style" id="5:9">
+                <DataBindContext sourcePathIds="5:40-5:42" propertyKey="516"/>
+                <DataBindContext sourcePathIds="5:40-5:43" propertyKey="518"/>
+            </LayoutComponentStyle>
+            <SemanticData role="button" isToggleable="true" name="Semantics">
+                <DataBindContext sourcePathIds="5:40-5:41" propertyKey="983"/>
+                <DataBindContext sourcePathIds="5:40-5:46" propertyKey="1000"/>
+            </SemanticData>
+            <FocusData canTouch="false" name="Focus"/>
+        </LayoutComponent>
+        <StateMachine name="State Machine 1" id="5:7">
+            <StateMachineLayer name="Layer 1" id="5:10">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState/>
+            </StateMachineLayer>
+            <StateMachineListener targetId="5:8" name="Pick">
+                <ListenerInputTypeSemantic listenerTypeValue="semanticAction">
+                    <SemanticInput actionType="tap"/>
+                </ListenerInputTypeSemantic>
+                <ListenerInputTypeKeyboard listenerTypeValue="keyboard">
+                    <KeyboardInput keyType="enter" keyPhase="1"/>
+                    <KeyboardInput keyType="space" keyPhase="1"/>
+                </ListenerInputTypeKeyboard>
+                <ListenerViewModelChange>
+                    <BindablePropertyTrigger propertyValue="1"><DataBindContext sourcePathIds="5:40-5:47" propertyKey="686" direction="true"/></BindablePropertyTrigger>
+                </ListenerViewModelChange>
+            </StateMachineListener>
+            <!-- as setas sozinhas já levam o foco de carta em carta; com Shift, levam a carta -->
+            <StateMachineListener targetId="5:8" name="Move Left">
+                <ListenerInputTypeKeyboard listenerTypeValue="keyboard">
+                    <KeyboardInput keyType="left" keyPhase="3" modifiers="1"/>
+                </ListenerInputTypeKeyboard>
+                <ListenerViewModelChange>
+                    <BindablePropertyTrigger propertyValue="1"><DataBindContext sourcePathIds="5:40-5:48" propertyKey="686" direction="true"/></BindablePropertyTrigger>
+                </ListenerViewModelChange>
+            </StateMachineListener>
+            <StateMachineListener targetId="5:8" name="Move Right">
+                <ListenerInputTypeKeyboard listenerTypeValue="keyboard">
+                    <KeyboardInput keyType="right" keyPhase="3" modifiers="1"/>
+                </ListenerInputTypeKeyboard>
+                <ListenerViewModelChange>
+                    <BindablePropertyTrigger propertyValue="1"><DataBindContext sourcePathIds="5:40-5:49" propertyKey="686" direction="true"/></BindablePropertyTrigger>
+                </ListenerViewModelChange>
+            </StateMachineListener>
+            <!-- a carta mudou de lugar com o foco nela: fan.as chama o foco para cá -->
+            <StateMachineListener targetId="5:8" name="Take">
+                <ListenerInputTypeViewModel viewModelPathIds="5:40-5:51" listenerTypeValue="viewModel"/>
+                <FocusActionTarget targetId="5:8"/>
+            </StateMachineListener>
+            <StateMachineListener targetId="5:8" name="Focused">
+                <ListenerInputType listenerTypeValue="focus"/>
+                <ListenerViewModelChange>
+                    <BindablePropertyBoolean propertyValue="true"><DataBindContext sourcePathIds="5:40-5:50" propertyKey="634" direction="true"/></BindablePropertyBoolean>
+                </ListenerViewModelChange>
+            </StateMachineListener>
+            <StateMachineListener targetId="5:8" name="Blurred">
+                <ListenerInputType listenerTypeValue="blur"/>
+                <ListenerViewModelChange>
+                    <BindablePropertyBoolean propertyValue="false"><DataBindContext sourcePathIds="5:40-5:50" propertyKey="634" direction="true"/></BindablePropertyBoolean>
+                </ListenerViewModelChange>
+            </StateMachineListener>
+        </StateMachine>
+    </Artboard>
+    <ComponentAsset artboardId="5:1" name="Card"/>
+    <ViewModel defaultInstanceId="5:60" name="Card" id="5:40">
+        <ViewModelPropertyString name="spoken" id="5:41"/>
+        <ViewModelPropertyNumber name="x" id="5:42"/>
+        <ViewModelPropertyNumber name="y" id="5:43"/>
+        <ViewModelPropertyNumber name="wide" id="5:44"/>
+        <ViewModelPropertyNumber name="tall" id="5:45"/>
+        <ViewModelPropertyBoolean name="picked" id="5:46"/>
+        <ViewModelPropertyTrigger name="press" id="5:47"/>
+        <ViewModelPropertyTrigger name="left" id="5:48"/>
+        <ViewModelPropertyTrigger name="right" id="5:49"/>
+        <ViewModelPropertyBoolean name="focused" id="5:50"/>
+        <ViewModelPropertyTrigger name="take" id="5:51"/>
+        <ViewModelInstance exports="true" name="Default" id="5:60">
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="5:41"/>
+            <ViewModelInstanceNumber propertyValue="-999" viewModelPropertyId="5:42"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="5:43"/>
+            <ViewModelInstanceNumber propertyValue="60" viewModelPropertyId="5:44"/>
+            <ViewModelInstanceNumber propertyValue="100" viewModelPropertyId="5:45"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="5:46"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="5:47"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="5:48"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="5:49"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="5:50"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="5:51"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>

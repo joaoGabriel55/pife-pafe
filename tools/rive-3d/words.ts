@@ -15,7 +15,7 @@ const words = Object.fromEntries(
       bet: t.bet(hole), setBet: t.setBet, place: t.place(hole), fold: t.fold, call: t.call(hole), less: t.less, more: t.more,
       champion: t.champion('%'), finishedWith: t.finishedWith('%'), collected: t.collected('%'), newGame: t.newGame, nextRound: t.nextRound, sort: t.sort,
       stick: t.sticks(1).replace('1', '%'), sticks: t.sticks(2).replace('2', '%'),
-      pot: t.pot, pile: t.pile, discardPile: t.discardPile, ...t.reactions,
+      pot: t.pot, pile: t.pile, discardPile: t.discardPile, yourHand: t.yourHand, inMeld: t.inMeld, justDrawn: t.justDrawn, ...t.reactions,
       dealer: t.dealer, FOLDED: t.folded, ELIMINATED: t.out,
       ...Object.fromEntries(EVENTS.map((kind) => [`did ${kind}`, t.event[kind](hole)])),
       ...Object.fromEntries(REASONS.map((reason) => [reason, t.won[reason]('%')])),

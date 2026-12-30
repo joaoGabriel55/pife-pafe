@@ -1,7 +1,7 @@
 // Protótipo: a mesa do jogo em 3D no Rive. A malha e a textura saem de tools/rive-3d.
 import { Artboard } from "rive/artboard";
 import { Canvas } from "rive/canvas";
-import { PropertyNumber, PropertyString, PropertyTrigger, ViewModel } from "rive/data";
+import { PropertyBoolean, PropertyNumber, PropertyString, PropertyTrigger, ViewModel } from "rive/data";
 import { Layout, Context } from "rive/host";
 import { Renderer } from "rive/renderer";
 import { PointerEvent } from "rive/events";
@@ -17,6 +17,7 @@ import {
 import { BlendFactor, BufferUsage, CompareFunction, CullMode, Filter, IndexFormat, StoreOp, TextureFormat, VertexFormat, VertexStepMode, WrapMode } from "rive/gpu_enums";
 import { Daylight, Level, Tone } from "./daylight";
 import { Bar } from "./bar";
+import { Fan } from "./fan";
 import { Hand } from "./hand";
 import { Notes } from "./notes";
 import { kStride, People } from "./people";
@@ -147,6 +148,8 @@ export class Main extends Layout {
     match: Match = new Match();
     hand: Hand = new Hand();
     bar: Bar? = null;
+    fan: Fan? = null;
+    calm: PropertyBoolean? = null;
     plates: Plates? = null;
     notes: Notes? = null;
     model: ViewModel? = null;
@@ -235,6 +238,7 @@ export class Main extends Layout {
             }
             let words = context.blob("words");
             this.model = match;
+            this.calm = match.getBoolean("calm");
             let font = context.font("barlow");
             if (font != null) {
                 this.plates = new Plates(match, font);
@@ -242,6 +246,7 @@ export class Main extends Layout {
             }
             if (words != null) {
                 this.bar = new Bar(match, words.toArrayBuffer());
+                this.fan = new Fan(match);
             }
         }
         if (blob == null || land == null || day == null || shadow == null || ink == null || scene == null || canvas == null) {
@@ -425,8 +430,15 @@ export class Main extends Layout {
     }
 
     override advance(seconds: f64): bool {
-        this.time += <f32>seconds;
-        this.sheetAge += seconds;
+        // menos movimento: o cenário para e o resto vai direto ao lugar; o relógio da vez e a hora do dia continuam
+        let calm = this.calm != null && this.calm!.value;
+        this.hand.calm = calm;
+        // quanto uma animação anda neste quadro
+        let step: f32 = calm ? 60 : <f32>seconds;
+        if (!calm) {
+            this.time += <f32>seconds;
+            this.sheetAge += seconds;
+        }
         this.wait -= seconds;
         this.match.hold -= seconds;
         this.match.left -= seconds;
@@ -452,9 +464,12 @@ export class Main extends Layout {
             }
             bar.advance(this.match, this.hand.picked, this.canDraw(), this.wait > 0);
         }
-        this.pieces!.advance(<f32>seconds);
+        this.pieces!.advance(step);
         for (let s = 0; s < 3; s++) {
-            this.lean[s] += ((this.match.turnSlot == s + 1 ? 1 : 0) - this.lean[s]) * (1 - Mathf.exp(<f32>-seconds * 8));
+            this.lean[s] += ((this.match.turnSlot == s + 1 ? 1 : 0) - this.lean[s]) * (1 - Mathf.exp(-step * 8));
+        }
+        if (bar != null && bar.words != null) {
+            this.fan!.advance(this.hand, bar.words!, this.match.drawn);
         }
         this.hand.advance(<f32>seconds);
         if (this.clock >= 0) {
@@ -469,9 +484,9 @@ export class Main extends Layout {
         if (this.quality.tick(seconds, 0)) {
             this.fit();
         }
-        let k: f32 = 1 - Mathf.exp(<f32>-seconds * 2.2);
-        this.px += (this.tx - this.px) * k;
-        this.py += (this.ty - this.py) * k;
+        let k: f32 = 1 - Mathf.exp(-step * 2.2);
+        this.px += ((calm ? 0 : this.tx) - this.px) * k;
+        this.py += ((calm ? 0 : this.ty) - this.py) * k;
         this.aim();
         let plates = this.plates;
         if (plates != null && bar != null) {
@@ -479,6 +494,7 @@ export class Main extends Layout {
             plates.place(this.match, this.camera, this.width, this.height, this.tall(), this.upright(), this.hand.plateBottom);
             this.notes!.tell(this.match, bar.words!);
             let notes = this.notes!;
+            notes.calm = calm;
             notes.place(this.match, plates, this.camera, this.width, this.height, this.tall(), seconds);
             let live = !this.match.lobby && !this.match.over && !this.match.settled && !this.match.auction;
             this.hand.show(live && this.pieces!.landed() ? this.match.top : -1, notes.discardX, notes.discardY, 52);

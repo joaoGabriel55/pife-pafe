@@ -31,6 +31,8 @@ export class Notes {
     /** Meio da base da prévia da carta do lixo, na tela. */
     discardX: f32 = 0;
     discardY: f32 = 0;
+    /** Menos movimento: o balão já nasce inteiro. */
+    calm: bool = false;
     private font: Font;
     private list: PropertyList;
     private bubble: PropertyString;
@@ -123,7 +125,7 @@ export class Notes {
         let tail = Mathf.max(24 - half, Mathf.min(half - 24, plate.centerX + side * (plate.wide / 2 - 24) - x));
         let bottom = Mathf.max(50, plate.centerY - plate.tall / 2 - 3);
         // nasce da ponta em um quarto de segundo
-        let left = Mathf.max(0, 1 - <f32>this.age / 0.25);
+        let left: f32 = this.calm ? 0 : Mathf.max(0, 1 - <f32>this.age / 0.25);
         let size: f32 = 1 - 0.4 * left * left;
         this.size.value = size;
         this.tail.value = 191 + tail;
