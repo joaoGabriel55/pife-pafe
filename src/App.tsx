@@ -120,14 +120,24 @@ function Home({ joining, enter, dress }: { joining: boolean; enter: (name: strin
         </button>
         <button type="button" onClick={dress}>{t.character}</button>
       </form>
+      <Donate />
       <small className="credit">
         {t.music}: <a href="https://incompetech.com" target="_blank" rel="noreferrer">“Bossa Antigua”, Kevin MacLeod</a> (
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)
       </small>
-      <small className="credit">
-        <a href="https://ko-fi.com/gabrielquaresma" target="_blank" rel="noreferrer">☕ {t.donate}</a>
-      </small>
     </main>
+  )
+}
+
+function Donate() {
+  return (
+    <a className="donate" href="https://ko-fi.com/gabrielquaresma" target="_blank" rel="noreferrer">
+      <i aria-hidden>☕</i>
+      <span>
+        <b>{t.donate}</b>
+        <small>{t.donateHint}</small>
+      </span>
+    </a>
   )
 }
 
@@ -490,6 +500,7 @@ function Settlement({ view, act }: { view: View; act: Act }) {
           <Timer view={view} />
         </div>
       )}
+      {champion && <Donate />}
     </section>
   )
 }
