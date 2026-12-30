@@ -8,7 +8,7 @@ export const BOT_LEVELS = ['easy', 'medium', 'hard'] as const
 export type BotLevel = (typeof BOT_LEVELS)[number]
 
 /** Cenários da mesa; o primeiro é o padrão. */
-export const PLACES = ['hillside', 'beachfront'] as const
+export const PLACES = ['hillside', 'beachfront', 'beachhouse'] as const
 export type Place = (typeof PLACES)[number]
 
 export type Action =

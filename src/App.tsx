@@ -120,11 +120,22 @@ function Home({ joining, enter, dress }: { joining: boolean; enter: (name: strin
         </button>
         <button type="button" onClick={dress}>{t.character}</button>
       </form>
+      <Donate />
       <small className="credit">
         {t.music}: <a href="https://incompetech.com" target="_blank" rel="noreferrer">“Bossa Antigua”, Kevin MacLeod</a> (
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)
       </small>
     </main>
+  )
+}
+
+/** O botão oficial do Ko-fi, sem o script deles: ele usa document.write, que não funciona numa página já aberta. */
+function Donate() {
+  return (
+    <a className="donate" lang="en" href="https://ko-fi.com/O5I528IC3A" target="_blank" rel="noreferrer">
+      <img src="/kofi-cup.png" alt="" width={20} height={16} />
+      Support me on Ko-fi
+    </a>
   )
 }
 
@@ -487,6 +498,7 @@ function Settlement({ view, act }: { view: View; act: Act }) {
           <Timer view={view} />
         </div>
       )}
+      {champion && <Donate />}
     </section>
   )
 }

@@ -7,8 +7,8 @@ import { Bush, Pot } from './Plants'
 import { Clay, Ink, rbox, Toon } from './toon'
 import { beam, matrix, paint, reducedMotion } from './util'
 
-const FRONT = -2.9
-const HALF = 4.4
+export const FRONT = -2.9
+export const HALF = 4.4
 const EAVE_Y = 2.72
 const SLOPE = 0.3 // o telhado sobe do beiral (mar) para a casa
 const TEAL = '#0b8f86'
@@ -78,7 +78,7 @@ const HOOK_A: V3 = [-3.12, 1.92, FRONT + 0.2]
 const HOOK_B: V3 = [-3.93, 1.92, -0.4]
 
 /** Rede listrada amarrada entre as duas pilastras da esquerda. */
-function Hammock() {
+export function Hammock() {
   const ref = useRef<Group>(null!)
   const { geometry, stripes, cords, span } = useMemo(() => {
     const span = Math.hypot(HOOK_B[0] - HOOK_A[0], HOOK_B[2] - HOOK_A[2])
@@ -156,7 +156,7 @@ function LowWall({ x0, x1, map }: { x0: number; x1: number; map: Texture }) {
 }
 
 /** Varal de luzes no beiral. */
-function StringLights() {
+export function StringLights() {
   const { bulbs, wire } = useMemo(() => {
     const at = (i: number): [number, number, number] => {
       const x = -3.05 + (i / 24) * 5.9
@@ -178,6 +178,49 @@ function StringLights() {
         <sphereGeometry args={[0.036, 12, 10]} />
         <meshBasicMaterial toneMapped={false} />
       </Instances>
+    </>
+  )
+}
+
+/** Telhado colonial sobre caibros, com a viga da frente. `eave`: pontas de telha à mostra no beiral. */
+export function Roof({ wood, eave = false }: { wood: string; eave?: boolean }) {
+  const roof = useMemo(() => {
+    const tiles: Matrix4[] = []
+    const colors: string[] = []
+    const tones = ['#e07a4c', '#d2683d', '#ea8b5c', '#c65c35', '#dd7447']
+    for (let i = 0; i <= 38; i++)
+      for (let row = 0; row < 9; row++) {
+        const x = -HALF - 0.6 + i * 0.26
+        const d = row * 0.62
+        // capa e bica alternadas, como na telha colonial
+        const up = i % 2 === 0
+        tiles.push(matrix([x, EAVE_Y + 0.14 + (up ? 0.07 : 0) + d * SLOPE + row * 0.004, FRONT - 0.55 + d], [Math.PI / 2 - Math.atan(SLOPE), up ? 0 : Math.PI, 0]))
+        colors.push(tones[(i * 7 + row * 3) % 5])
+      }
+    // fileira de pontas de telha que aparece por baixo da viga
+    if (eave)
+      for (let i = 0; i <= 38; i++) {
+        tiles.push(matrix([-HALF - 0.6 + i * 0.26, EAVE_Y - 0.13, FRONT - 0.42], [Math.PI / 2 - Math.atan(SLOPE), 0, 0]))
+        colors.push(tones[(i * 3) % 5])
+      }
+    const rafters: Matrix4[] = []
+    for (let x = -HALF; x <= HALF; x += 1.1) rafters.push(beam([x, EAVE_Y - 0.03, FRONT - 0.4], [x, EAVE_Y + 5 * SLOPE, FRONT + 4.6], 0.13))
+    return { tiles, colors, rafters }
+  }, [eave])
+  return (
+    <>
+      <Instances at={roof.tiles} colors={roof.colors}>
+        <cylinderGeometry args={[0.16, 0.185, 0.69, 12, 1, true, -Math.PI / 2, Math.PI]} />
+        <meshStandardMaterial side={DoubleSide} roughness={0.85} />
+      </Instances>
+      <Instances at={roof.rafters}>
+        <boxGeometry />
+        <meshStandardMaterial color={wood} roughness={0.8} />
+      </Instances>
+      <mesh geometry={rbox(HALF * 2 + 0.9, 0.2, 0.2, 0.05)} position={[0, EAVE_Y - 0.13, FRONT]} castShadow>
+        <meshStandardMaterial color={wood} roughness={0.8} />
+        <Ink />
+      </mesh>
     </>
   )
 }
@@ -224,23 +267,6 @@ export function Veranda() {
     }),
     [],
   )
-  const roof = useMemo(() => {
-    const tiles: Matrix4[] = []
-    const colors: string[] = []
-    const tones = ['#e07a4c', '#d2683d', '#ea8b5c', '#c65c35', '#dd7447']
-    for (let i = 0; i <= 38; i++)
-      for (let row = 0; row < 9; row++) {
-        const x = -HALF - 0.6 + i * 0.26
-        const d = row * 0.62
-        // capa e bica alternadas, como na telha colonial
-        const up = i % 2 === 0
-        tiles.push(matrix([x, EAVE_Y + 0.14 + (up ? 0.07 : 0) + d * SLOPE + row * 0.004, FRONT - 0.55 + d], [Math.PI / 2 - Math.atan(SLOPE), up ? 0 : Math.PI, 0]))
-        colors.push(tones[(i * 7 + row * 3) % 5])
-      }
-    const rafters: Matrix4[] = []
-    for (let x = -HALF; x <= HALF; x += 1.1) rafters.push(beam([x, EAVE_Y - 0.03, FRONT - 0.4], [x, EAVE_Y + 5 * SLOPE, FRONT + 4.6], 0.13))
-    return { tiles, colors, rafters }
-  }, [])
 
   return (
     <>
@@ -268,18 +294,7 @@ export function Veranda() {
       <Pot at={[2.15, 0.48, FRONT]} size={1.15} seed={3} />
       <Bush at={[-3.9, -0.1, -3.7]} size={0.95} seed={21} flower="#ff4f8b" />
       <Bush at={[3.6, -0.15, -4]} size={0.9} seed={22} flower="#ffb52e" />
-      <Instances at={roof.tiles} colors={roof.colors}>
-        <cylinderGeometry args={[0.16, 0.185, 0.69, 12, 1, true, -Math.PI / 2, Math.PI]} />
-        <meshStandardMaterial side={DoubleSide} roughness={0.85} />
-      </Instances>
-      <Instances at={roof.rafters}>
-        <boxGeometry />
-        <meshStandardMaterial color="#8a5231" roughness={0.8} />
-      </Instances>
-      <mesh geometry={rbox(HALF * 2 + 0.9, 0.2, 0.2, 0.05)} position={[0, EAVE_Y - 0.13, FRONT]} castShadow>
-        <meshStandardMaterial color="#8a5231" roughness={0.8} />
-        <Ink />
-      </mesh>
+      <Roof wood="#8a5231" />
     </>
   )
 }

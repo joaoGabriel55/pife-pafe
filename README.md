@@ -56,7 +56,7 @@ Once the GitHub repository is connected (`vercel git connect`), every push to `m
 - `server/store.ts`: Redis (versioned writes + pub/sub) or in-memory store
 - `api/ws.ts`: Vercel WebSocket function
 - `src/i18n.ts`: every text in the interface, per language
-- `src/scene/`: veranda, sea, characters and table
+- `src/scene/`: verandas, sceneries, sea, characters and table
 
 ## Credits
 
