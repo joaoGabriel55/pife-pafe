@@ -1,7 +1,7 @@
 import { Color, type ColorRepresentation, type MeshStandardMaterial, Vector3 } from 'three'
 
 /** Uma volta completa: meio-dia → pôr do sol → noite → madrugada → meio-dia. */
-const LOOP_MS = 10 * 60_000
+export const LOOP_MS = 10 * 60_000
 
 // Cores como hex (sRGB) ou [r, g, b] já em espaço linear.
 type Tone = ColorRepresentation | [number, number, number]
@@ -50,7 +50,7 @@ const BLACK = [0, 0, 0] as [number, number, number]
 /** Entre sol e lua o brilho zera, e aí a troca de astro não aparece. */
 const unlit = { halo: BLACK, core: BLACK, spec: BLACK }
 
-const KEYS = (
+export const KEYS = (
   [
     { at: 0, ...NOON },
     { at: 0.16, ...NOON, body: [30, 0.13], low: '#e9e2c4', mid: '#8cc0dc', top: '#3f86c4', sun: '#ffdfab', haze: '#dcd3b4' },

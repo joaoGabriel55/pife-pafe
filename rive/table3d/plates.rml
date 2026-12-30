@@ -1,0 +1,80 @@
+<Rive version="1" kind="fragment">
+    <!-- A placa de um jogador. plates.as escreve os textos e a leva até a cabeça de cada um. -->
+    <Artboard isComponent="true" viewModelId="3:40" viewModelInstanceId="3:60" width="0" height="0" clip="false" styleId="3:5" x="300" y="1100" name="Plate" id="3:1">
+        <LayoutComponentStyle name="Artboard Style" id="3:5"/>
+        <!-- caixa de tamanho fixo só para a placa ficar centrada nela; x e y são o canto da caixa -->
+        <LayoutComponent clip="false" width="400" height="120" styleId="3:9" name="Place" id="3:8">
+            <DataBindContext sourcePathIds="3:40-3:49" propertyKey="18"/>
+            <LayoutComponentStyle positionTypeValue="absolute" positionLeft="-999" positionLeftUnitsValue="points" positionTop="-60" positionTopUnitsValue="points" layoutAlignmentType="center" name="Place Style" id="3:9">
+                <DataBindContext sourcePathIds="3:40-3:50" propertyKey="516"/>
+                <DataBindContext sourcePathIds="3:40-3:51" propertyKey="518"/>
+            </LayoutComponentStyle>
+            <LayoutComponent clip="false" styleId="3:11" name="Pill" id="3:10">
+                <LayoutComponentStyle layoutWidthScaleType="hug" layoutHeightScaleType="hug" paddingLeft="12" paddingRight="12" paddingTop="6" paddingBottom="8" layoutAlignmentType="center" cornerRadiusTL="10" name="Pill Style" id="3:11"/>
+                <SemanticData role="text" name="Semantics">
+                    <DataBindContext sourcePathIds="3:40-3:45" propertyKey="983"/>
+                </SemanticData>
+                <Fill name="Fill">
+                    <SolidColor colorValue="DB173440" name="Color">
+                        <DataBindContext sourcePathIds="3:40-3:46" propertyKey="37"/>
+                    </SolidColor>
+                </Fill>
+                <Text sizingValue="autoWidth" wrapValue="noWrap" alignValue="center" name="Lines" id="3:20">
+                    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Participant"/>
+                    <TextStylePaint fontSize="17" fontAssetId="0:85" name="Name" id="3:21">
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFBF5E8" name="Color"><DataBindContext sourcePathIds="3:40-3:47" propertyKey="37"/></SolidColor>
+                        </Fill>
+                    </TextStylePaint>
+                    <TextStylePaint fontSize="13" fontAssetId="0:85" name="Dealer" id="3:22">
+                        <Fill name="Fill"><SolidColor colorValue="FF173440" name="Color"/></Fill>
+                        <TextStyleBackground cornerRadius="6" name="Badge">
+                            <Fill name="Fill"><SolidColor colorValue="FFFBF5E8" name="Color"/></Fill>
+                        </TextStyleBackground>
+                    </TextStylePaint>
+                    <TextStylePaint fontSize="15" fontAssetId="0:85" name="Sticks" id="3:23">
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFBF5E8" name="Color"><DataBindContext sourcePathIds="3:40-3:47" propertyKey="37"/></SolidColor>
+                        </Fill>
+                    </TextStylePaint>
+                    <TextStylePaint fontSize="15" fontAssetId="0:85" name="Said" id="3:24">
+                        <Fill name="Fill">
+                            <SolidColor colorValue="FFFF9E00" name="Color"><DataBindContext sourcePathIds="3:40-3:48" propertyKey="37"/></SolidColor>
+                        </Fill>
+                    </TextStylePaint>
+                    <TextValueRun styleId="3:21" text="Nome" name="Name Run"><DataBindContext sourcePathIds="3:40-3:41" propertyKey="268"/></TextValueRun>
+                    <TextValueRun styleId="3:22" text="" name="Dealer Run"><DataBindContext sourcePathIds="3:40-3:42" propertyKey="268"/></TextValueRun>
+                    <TextValueRun styleId="3:23" text="" name="Sticks Run"><DataBindContext sourcePathIds="3:40-3:43" propertyKey="268"/></TextValueRun>
+                    <TextValueRun styleId="3:24" text="" name="Said Run"><DataBindContext sourcePathIds="3:40-3:44" propertyKey="268"/></TextValueRun>
+                </Text>
+            </LayoutComponent>
+        </LayoutComponent>
+    </Artboard>
+    <ComponentAsset artboardId="3:1" name="Plate"/>
+    <ViewModel defaultInstanceId="3:60" name="Plate" id="3:40">
+        <ViewModelPropertyString name="name" id="3:41"/>
+        <ViewModelPropertyString name="dealer" id="3:42"/>
+        <ViewModelPropertyString name="sticks" id="3:43"/>
+        <ViewModelPropertyString name="said" id="3:44"/>
+        <ViewModelPropertyString name="spoken" id="3:45"/>
+        <ViewModelPropertyColor name="fill" id="3:46"/>
+        <ViewModelPropertyColor name="ink" id="3:47"/>
+        <ViewModelPropertyColor name="accent" id="3:48"/>
+        <ViewModelPropertyNumber name="alpha" id="3:49"/>
+        <ViewModelPropertyNumber name="x" id="3:50"/>
+        <ViewModelPropertyNumber name="y" id="3:51"/>
+        <ViewModelInstance exports="true" name="Default" id="3:60">
+            <ViewModelInstanceString propertyValue="Nome" viewModelPropertyId="3:41"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="3:42"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="3:43"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="3:44"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="3:45"/>
+            <ViewModelInstanceColor propertyValue="DB173440" viewModelPropertyId="3:46"/>
+            <ViewModelInstanceColor propertyValue="FFFBF5E8" viewModelPropertyId="3:47"/>
+            <ViewModelInstanceColor propertyValue="FFFF9E00" viewModelPropertyId="3:48"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="3:49"/>
+            <ViewModelInstanceNumber propertyValue="-999" viewModelPropertyId="3:50"/>
+            <ViewModelInstanceNumber propertyValue="-999" viewModelPropertyId="3:51"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>

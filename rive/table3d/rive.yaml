@@ -1,0 +1,7 @@
+name: table3d
+main: main
+scripting: wasm
+artboard:
+  width: 1600
+  height: 900
+  background: "#00000000"

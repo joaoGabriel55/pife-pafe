@@ -1,0 +1,80 @@
+<Rive version="1" kind="fragment">
+    <!-- Um botão da barra. bar.as decide quais aparecem e o que cada um diz; aqui fica só a aparência. -->
+    <Artboard isComponent="true" viewModelId="2:40" viewModelInstanceId="2:60" defaultStateMachineId="2:7" width="140" height="48" styleId="2:5" x="0" y="1100" name="Button" id="2:1">
+        <LayoutComponentStyle layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Artboard Style" id="2:5"/>
+        <LayoutComponent isTargetOpaque="true" clip="false" width="140" height="48" styleId="2:11" name="Face" id="2:10">
+            <DataBindContext sourcePathIds="2:40-2:46" propertyKey="18"/>
+            <LayoutComponentStyle layoutWidthScaleType="hug" layoutHeightScaleType="fixed" minWidth="48" minWidthUnitsValue="points" paddingLeft="18" paddingRight="18" layoutAlignmentType="center" cornerRadiusTL="10" name="Face Style" id="2:11"/>
+            <SemanticData role="button" name="Semantics">
+                <DataBindContext sourcePathIds="2:40-2:43" propertyKey="983"/>
+                <DataBindContext sourcePathIds="2:40-2:45" propertyKey="1002"/>
+            </SemanticData>
+            <Fill name="Fill">
+                <SolidColor colorValue="FFFBF5E8" name="Color">
+                    <DataBindContext sourcePathIds="2:40-2:44" propertyKey="37"/>
+                </SolidColor>
+            </Fill>
+            <Text sizingValue="autoWidth" wrapValue="noWrap" name="Label" id="2:20">
+                <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Participant"/>
+                <TextStylePaint fontSize="18" fontAssetId="0:85" name="Plain" id="2:21">
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF173440" name="Color">
+                            <DataBindContext sourcePathIds="2:40-2:48" propertyKey="37"/>
+                        </SolidColor>
+                    </Fill>
+                </TextStylePaint>
+                <TextStylePaint fontSize="26" fontAssetId="0:86" name="Shout" id="2:22">
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF173440" name="Color"/>
+                    </Fill>
+                </TextStylePaint>
+                <TextValueRun styleId="2:21" text="Botão" name="Plain Run">
+                    <DataBindContext sourcePathIds="2:40-2:41" propertyKey="268"/>
+                </TextValueRun>
+                <TextValueRun styleId="2:22" text="" name="Shout Run">
+                    <DataBindContext sourcePathIds="2:40-2:42" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+        </LayoutComponent>
+        <StateMachine name="State Machine 1" id="2:7">
+            <StateMachineLayer name="Layer 1" id="2:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState/>
+            </StateMachineLayer>
+            <StateMachineListener targetId="2:10" name="Press">
+                <ListenerInputType listenerTypeValue="click"/>
+                <ListenerInputTypeSemantic listenerTypeValue="semanticAction">
+                    <SemanticInput actionType="tap"/>
+                </ListenerInputTypeSemantic>
+                <ListenerViewModelChange>
+                    <BindablePropertyTrigger propertyValue="1">
+                        <DataBindContext sourcePathIds="2:40-2:47" propertyKey="686" direction="true"/>
+                    </BindablePropertyTrigger>
+                </ListenerViewModelChange>
+            </StateMachineListener>
+        </StateMachine>
+    </Artboard>
+    <ComponentAsset artboardId="2:1" name="Button"/>
+    <!-- label: texto comum. shout: texto grande, para bater e rebate. spoken: o que o leitor de tela diz. -->
+    <ViewModel defaultInstanceId="2:60" name="Button" id="2:40">
+        <ViewModelPropertyString name="label" id="2:41"/>
+        <ViewModelPropertyString name="shout" id="2:42"/>
+        <ViewModelPropertyString name="spoken" id="2:43"/>
+        <ViewModelPropertyColor name="fill" id="2:44"/>
+        <ViewModelPropertyBoolean name="disabled" id="2:45"/>
+        <ViewModelPropertyNumber name="alpha" id="2:46"/>
+        <ViewModelPropertyTrigger name="press" id="2:47"/>
+        <ViewModelPropertyColor name="ink" id="2:48"/>
+        <ViewModelInstance exports="true" name="Default" id="2:60">
+            <ViewModelInstanceString propertyValue="Botão" viewModelPropertyId="2:41"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="2:42"/>
+            <ViewModelInstanceString propertyValue="Botão" viewModelPropertyId="2:43"/>
+            <ViewModelInstanceColor propertyValue="FFFBF5E8" viewModelPropertyId="2:44"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="2:45"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="2:46"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="2:47"/>
+            <ViewModelInstanceColor propertyValue="FF173440" viewModelPropertyId="2:48"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>

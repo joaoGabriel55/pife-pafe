@@ -1,0 +1,91 @@
+<Rive version="1" kind="fragment">
+    <!-- A mesa (main.as) recebe a folha da casa de praia (beachhouse/scene.rml) e a coloca no fundo 3D. -->
+    <Artboard viewModelId="0:40" viewModelInstanceId="0:41" defaultStateMachineId="0:7" width="1600" height="900" styleId="0:5" name="main" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <LayoutComponent width="1600" height="900" styleId="0:11" name="Root" id="0:10">
+            <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill" widthUnitsValue="auto" heightUnitsValue="auto" name="Style" id="0:11"/>
+            <!-- Vem antes da mesa no arquivo para ficar na frente dela na tela. Aviso e botões da jogada, logo acima da mão; no celular deitado, numa coluna à direita. -->
+            <LayoutComponent clip="false" styleId="0:21" name="Bar" id="0:20">
+                <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="auto" heightUnitsValue="auto" layoutHeightScaleType="hug" positionLeft="12" positionLeftUnitsValue="points" positionRight="12" positionRightUnitsValue="points" positionBottom="190" positionBottomUnitsValue="points" flexDirectionValue="column" layoutAlignmentType="bottomCenter" gapVertical="16" name="Bar Style" id="0:21">
+                    <DataBindContext sourcePathIds="0:40-0:50" propertyKey="516"/>
+                    <DataBindContext sourcePathIds="0:40-0:51" propertyKey="519"/>
+                </LayoutComponentStyle>
+                <Text sizingValue="autoHeight" alignValue="center" name="Prompt" id="0:22">
+                    <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Participant"/>
+                    <SemanticData role="text" isLiveRegion="true" name="Semantics">
+                        <DataBindContext sourcePathIds="0:40-0:48" propertyKey="983"/>
+                    </SemanticData>
+                    <TextStylePaint fontSize="18" lineHeight="30" fontAssetId="0:85" name="Prompt Style" id="0:23">
+                        <Fill name="Fill"><SolidColor colorValue="FFFBF5E8" name="Color"/></Fill>
+                        <TextStyleBackground cornerRadius="8" name="Pill">
+                            <Fill name="Fill"><SolidColor colorValue="FF173440" name="Color"/></Fill>
+                            <!-- o fundo abraça as letras; o traço da mesma cor faz a margem -->
+                            <Stroke thickness="14" join="round" name="Margin"><SolidColor colorValue="FF173440" name="Color"/></Stroke>
+                        </TextStyleBackground>
+                    </TextStylePaint>
+                    <TextValueRun styleId="0:23" text="" name="Run">
+                        <DataBindContext sourcePathIds="0:40-0:48" propertyKey="268"/>
+                    </TextValueRun>
+                </Text>
+                <LayoutComponent clip="false" styleId="0:25" name="Row" id="0:24">
+                    <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="hug" flexDirectionValue="row" flexWrapValue="wrap" layoutAlignmentType="center" gapHorizontal="8" gapVertical="8" name="Row Style" id="0:25"/>
+                    <ArtboardComponentList name="Buttons" id="0:26">
+                        <DataBindContext sourcePathIds="0:40-0:49" propertyKey="800"/>
+                    </ArtboardComponentList>
+                </LayoutComponent>
+            </LayoutComponent>
+            <LayoutComponent clip="false" width="0" height="0" styleId="0:31" name="Plates" id="0:30">
+                <LayoutComponentStyle positionTypeValue="absolute" positionLeft="0" positionLeftUnitsValue="points" positionTop="0" positionTopUnitsValue="points" name="Plates Style" id="0:31"/>
+                <ArtboardComponentList name="Plate List" id="0:32">
+                    <DataBindContext sourcePathIds="0:40-0:52" propertyKey="800"/>
+                </ArtboardComponentList>
+            </LayoutComponent>
+            <ScriptedLayout scriptAssetId="0:80" name="Table" id="0:12">
+                <ScriptInputArtboard artboardId="1:2" name="sheet"/>
+            </ScriptedLayout>
+        </LayoutComponent>
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState/>
+            </StateMachineLayer>
+        </StateMachine>
+    </Artboard>
+    <!-- O que o app informa. elapsed: segundos desde o começo da partida; -1 sem partida.
+         view: o JSON da partida, como o servidor mandou (View em shared/protocol.ts). locale: pt, en ou es.
+         O que a cena responde. action: a jogada em JSON (Action), pronta para o servidor quando send disparar.
+         Uso interno (bar.as, plates.as): prompt, buttons, barLeft, barBottom, plates. -->
+    <ViewModel defaultInstanceId="0:41" name="Match" id="0:40">
+        <ViewModelPropertyNumber name="elapsed" id="0:42"/>
+        <ViewModelPropertyString name="view" id="0:43"/>
+        <ViewModelPropertyString name="locale" id="0:44"/>
+        <ViewModelPropertyString name="action" id="0:45"/>
+        <ViewModelPropertyTrigger name="send" id="0:46"/>
+        <ViewModelPropertyString name="prompt" id="0:48"/>
+        <ViewModelPropertyList name="buttons" id="0:49"/>
+        <ViewModelPropertyNumber name="barLeft" id="0:50"/>
+        <ViewModelPropertyNumber name="barBottom" id="0:51"/>
+        <ViewModelPropertyList name="plates" id="0:52"/>
+        <ViewModelInstance exports="true" name="Default" id="0:41">
+            <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:42"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:43"/>
+            <ViewModelInstanceString propertyValue="pt" viewModelPropertyId="0:44"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:45"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="0:46"/>
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:48"/>
+            <ViewModelInstanceList viewModelPropertyId="0:49"/>
+            <ViewModelInstanceNumber propertyValue="12" viewModelPropertyId="0:50"/>
+            <ViewModelInstanceNumber propertyValue="190" viewModelPropertyId="0:51"/>
+            <ViewModelInstanceList viewModelPropertyId="0:52"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ScriptAsset file="main.as" name="main" id="0:80"/>
+    <ImageAsset file="atlas.webp" exportFlags="1" name="atlas" id="0:81"/>
+    <ImageAsset file="cards.webp" exportFlags="1" name="cards" id="0:84"/>
+    <BlobAsset file="table.mesh" exportFlags="1" name="table" id="0:82"/>
+    <BlobAsset file="day.bin" exportFlags="1" name="day" id="0:83"/>
+    <BlobAsset file="words.json" exportFlags="1" name="words" id="0:87"/>
+    <FontAsset file="barlow.ttf" exportFlags="1" name="barlow" id="0:85"/>
+    <FontAsset file="shrikhand.ttf" exportFlags="1" name="shrikhand" id="0:86"/>
+</Rive>
