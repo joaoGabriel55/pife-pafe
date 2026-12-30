@@ -19,6 +19,12 @@
                         <DataBindContext sourcePathIds="3:40-3:46" propertyKey="37"/>
                     </SolidColor>
                 </Fill>
+                <!-- relógio da vez: esvazia da direita para a esquerda -->
+                <LayoutComponent clip="false" scaleX="0" width="0" height="4" styleId="3:13" name="Clock" id="3:12">
+                    <DataBindContext sourcePathIds="3:40-3:52" propertyKey="16"/>
+                    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="auto" positionLeft="8" positionLeftUnitsValue="points" positionRight="8" positionRightUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points" name="Clock Style" id="3:13"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFD94F30" name="Color"/></Fill>
+                </LayoutComponent>
                 <Text sizingValue="autoWidth" wrapValue="noWrap" alignValue="center" name="Lines" id="3:20">
                     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Participant"/>
                     <TextStylePaint fontSize="17" fontAssetId="0:85" name="Name" id="3:21">
@@ -63,6 +69,7 @@
         <ViewModelPropertyNumber name="alpha" id="3:49"/>
         <ViewModelPropertyNumber name="x" id="3:50"/>
         <ViewModelPropertyNumber name="y" id="3:51"/>
+        <ViewModelPropertyNumber name="clock" id="3:52"/>
         <ViewModelInstance exports="true" name="Default" id="3:60">
             <ViewModelInstanceString propertyValue="Nome" viewModelPropertyId="3:41"/>
             <ViewModelInstanceString propertyValue="" viewModelPropertyId="3:42"/>
@@ -75,6 +82,7 @@
             <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="3:49"/>
             <ViewModelInstanceNumber propertyValue="-999" viewModelPropertyId="3:50"/>
             <ViewModelInstanceNumber propertyValue="-999" viewModelPropertyId="3:51"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:52"/>
         </ViewModelInstance>
     </ViewModel>
 </Rive>

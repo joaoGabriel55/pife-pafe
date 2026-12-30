@@ -3,7 +3,7 @@ import { Expect, Tests } from "rive/test";
 import { Choice, offer, Words } from "./bar";
 import { arrange, isMeld, melded } from "./cards";
 import { said } from "./plates";
-import { Match, readMatch, slotOf } from "./match";
+import { clockOf, Match, readMatch, slotOf } from "./match";
 
 const kWords: string = '{"rebateReady":"r","rebate":"R","youFolded":"y","watching":"w","deciding":"%?","turnOf":"%.","hold":"h","yourTurn":"t","fromPile":"p","fromDiscard":"d","win":"W","chooseDiscard":"c","discard":"D","bet":"b%","setBet":"s","place":"P%","fold":"F","call":"C%","less":"-","more":"+","champion":"%!","finishedWith":"f%","collected":"c%","newGame":"N","nextRound":"n","sort":"S","stick":"% um","sticks":"% s","BATIDA":"% bateu","cards":["A"]}';
 
@@ -63,6 +63,12 @@ export class CardsTest extends Tests {
             expect.that(said(match, 0, words)).is("não joga");
             match.event = "DEAL";
             expect.that(said(match, 2, words)).is("");
+        });
+        this.test("relógio da vez", (expect: Expect): void => {
+            let base = '{"hand":[],"players":[],"phase":"AUCTION","remainingMs":';
+            expect.that(clockOf(readMatch(base + "7500}")!)).is(0.5);
+            expect.that(clockOf(readMatch(base + "99000}")!)).is(1);
+            expect.that(clockOf(readMatch(base + "null}")!)).is(0);
         });
         this.test("botões de cada momento", (expect: Expect): void => {
             expect.that(shown(new Match())).is("");

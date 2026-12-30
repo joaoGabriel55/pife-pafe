@@ -49,6 +49,10 @@ export class Match {
     canTake: bool = false;
     canThrow: bool = false;
     hold: f64 = 0;
+    /** Segundos que restam a quem está na vez; -1 sem prazo. */
+    left: f64 = -1;
+    /** Prazo cheio do momento, como TOTAL em src/App.tsx. */
+    limit: f64 = 20;
     // o que a barra de jogadas precisa saber
     lobby: bool = true;
     over: bool = false;
@@ -74,6 +78,11 @@ export class Match {
     eventSlot: i32 = 0;
     eventAmount: i32 = 0;
     fromPile: bool = true;
+}
+
+/** Quanto resta do prazo, de 1 a 0; 0 também quando não há prazo. */
+export function clockOf(match: Match): f32 {
+    return <f32>Math.max(0, Math.min(1, match.left / match.limit));
 }
 
 /** Null se o texto não for uma partida: a cena fica como estava. */
@@ -131,6 +140,8 @@ export function readMatch(json: string): Match? {
     out.settled = phase == "SETTLEMENT";
     out.auction = phase == "AUCTION";
     out.seated = you != "";
+    out.left = num(view, "remainingMs", -1000) / 1000;
+    out.limit = out.auction ? 15 : out.settled ? 10 : 20;
     out.myTurn = out.seated && text(view, "turnId") == you;
     out.round = <i32>num(view, "round", 0);
     out.stake = <i32>num(view, "stake", 0);

@@ -73,7 +73,6 @@ function Play() {
   useEffect(() => {
     if (view?.status !== 'LOBBY') return
     if (view.players.length < 4) act({ type: 'ADD_BOT', level: 'easy' })
-    else if (!view.untimed) act({ type: 'UNTIMED', on: true })
     else act({ type: 'START' })
   }, [view, act])
 

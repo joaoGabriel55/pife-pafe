@@ -435,6 +435,7 @@ export class Main extends Layout {
         this.sheetAge += seconds;
         this.wait -= seconds;
         this.match.hold -= seconds;
+        this.match.left -= seconds;
         let view = this.view;
         if (this.news && view != null) {
             this.news = false;
@@ -477,7 +478,7 @@ export class Main extends Layout {
         let plates = this.plates;
         if (plates != null && bar != null) {
             plates.tell(this.match, bar.words!, this.width, this.upright());
-            plates.place(this.camera, this.width, this.height, this.tall(), this.upright(), this.hand.plateBottom);
+            plates.place(this.match, this.camera, this.width, this.height, this.tall(), this.upright(), this.hand.plateBottom);
         }
         return true;
     }

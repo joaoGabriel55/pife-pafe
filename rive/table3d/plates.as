@@ -4,7 +4,7 @@ import { PropertyList, PropertyNumber, ViewModel } from "rive/data";
 import { Mat4 } from "rive/mat4";
 import { Font, Text, TextRunStyle } from "rive/text";
 import { Words } from "./bar";
-import { Match, seatAngle } from "./match";
+import { clockOf, Match, seatAngle } from "./match";
 
 const kLime: Color = 0xFFFBF5E8;
 const kSun: Color = 0xFFFF9E00;
@@ -24,6 +24,7 @@ class Plate {
     view: ViewModel = ViewModel.create("Plate");
     private x: PropertyNumber;
     private y: PropertyNumber;
+    clock: PropertyNumber;
     slot: i32 = 0;
     wide: f32 = 0;
     tall: f32 = 0;
@@ -31,6 +32,7 @@ class Plate {
     constructor() {
         this.x = this.view.getNumber("x")!;
         this.y = this.view.getNumber("y")!;
+        this.clock = this.view.getNumber("clock")!;
     }
 
     /** Centro da placa; a caixa de plates.rml tem 400 × 120. */
@@ -134,10 +136,11 @@ export class Plates {
         view.getNumber("alpha")!.value = seat.status == "ACTIVE" ? 1 : 0.72;
     }
 
-    /** Leva cada placa ao seu lugar. `bottom`: distância da minha placa até a borda de baixo. */
-    place(m: Mat4, width: f32, height: f32, tall: f32, upright: bool, bottom: f32): void {
+    /** Leva cada placa ao seu lugar e acerta o relógio de quem está na vez. `bottom`: distância da minha placa até a borda de baixo. */
+    place(match: Match, m: Mat4, width: f32, height: f32, tall: f32, upright: bool, bottom: f32): void {
         for (let i = 0; i < this.list.length; i++) {
             let plate = this.plates[i];
+            plate.clock.value = plate.slot == match.turnSlot ? clockOf(match) : 0;
             if (plate.slot == 0) {
                 plate.move(14 + plate.wide / 2, height - bottom - plate.tall / 2);
                 continue;
