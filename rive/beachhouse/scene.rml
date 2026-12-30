@@ -1,0 +1,23 @@
+<Rive version="1" kind="fragment">
+    <!-- What the game loads: three pictures on one transparent sheet, each cut out by BeachHouse.tsx.
+         View (2080x400) on top, Veranda (1920x1040) below it, Lights (a quarter size) at the bottom. -->
+    <Artboard clip="true" defaultStateMachineId="1:7" styleId="1:5" width="2080" height="1540" name="Sheet" id="1:2">
+        <LayoutComponentStyle name="Sheet Style" id="1:5"/>
+
+        <NestedArtboard artboardId="21:1" name="View" id="1:10"/>
+        <NestedArtboard artboardId="20:1" y="400" name="Veranda" id="1:11"/>
+        <NestedArtboard artboardId="22:1" y="1440" scaleX="0.25" scaleY="0.25" name="Lights" id="1:12"/>
+
+        <StateMachine name="Scene" id="1:7">
+            <StateMachineLayer name="Layer 1" id="1:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="1:9"/>
+                </EntryState>
+                <AnimationState x="200" animationId="1:6" id="1:9"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation loopValue="loop" duration="60" name="Idle" id="1:6"/>
+    </Artboard>
+</Rive>

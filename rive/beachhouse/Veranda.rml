@@ -1,0 +1,228 @@
+<Rive version="1" kind="fragment">
+    <Artboard styleId="20:5" clip="true" width="1920" height="1040" name="Veranda" isComponent="true" x="2300" y="2400" id="20:1">
+        <LayoutComponentStyle name="Artboard Style" id="20:5"/>
+        <NestedArtboard artboardId="16:1" x="1190" y="818" name="Striped cloth">
+            <NestedSimpleAnimation animationId="16:3" isPlaying="true" speed="1" name="Play"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="15:1" x="-34" y="648" name="Hammock">
+            <NestedSimpleAnimation animationId="15:3" isPlaying="true" speed="1" name="Play"/>
+        </NestedArtboard>
+        <Node name="eave">
+            <Shape x="360" y="559.605" name="path">
+                <PointsPath name="Path">
+                    <CubicDetachedVertex x="-60" y="-11.6052" outRotation="0.483447" outDistance="60.2366"/>
+                    <CubicDetachedVertex x="60" y="-3.60522" inRotation="2.4371" inDistance="34.9984"/>
+                </PointsPath>
+                <Stroke thickness="2" name="Stroke">
+                    <SolidColor colorValue="FF120B0A" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="962.5" y="544.038" name="path">
+                <PointsPath name="Path">
+                    <CubicDetachedVertex x="-662.5" y="-4.0376" outRotation="0.076322" outDistance="227.328"/>
+                    <CubicMirroredVertex x="-2.5" y="0.962402" rotation="-0.065531" distance="213.792"/>
+                    <CubicDetachedVertex x="662.5" y="-2.0376" inRotation="-3.08947" inDistance="230.313"/>
+                </PointsPath>
+                <Stroke thickness="2.4" name="Stroke">
+                    <SolidColor colorValue="FF120B0A" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="960" y="547.319" name="path">
+                <PointsPath name="Path">
+                    <CubicDetachedVertex x="-960" y="-1.31946" outRotation="-0.0119041" outDistance="280.02"/>
+                    <CubicMirroredVertex x="-100" y="0.680542" rotation="0.0159078" distance="293.371"/>
+                    <CubicDetachedVertex x="960" y="-3.31946" inRotation="3.12385" inDistance="413.398"/>
+                </PointsPath>
+                <Stroke thickness="2" name="Stroke">
+                    <SolidColor colorValue="FF54382D" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="960" y="550" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="1920" height="44" name="Path"/>
+                <Fill name="Fill">
+                    <LinearGradient startX="-960" startY="-22" endX="-960" endY="22" name="Gradient">
+                        <GradientStop colorValue="FF5A3C30" position="0"/>
+                        <GradientStop colorValue="FF3A2620" position="0.2"/>
+                        <GradientStop colorValue="FF271713" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+        </Node>
+        <NestedArtboard artboardId="12:1" x="290" y="566" name="Left pillar"/>
+        <NestedArtboard artboardId="12:1" x="1630" y="566" scaleX="-1" scaleY="1" name="Right pillar"/>
+        <NestedArtboard artboardId="17:1" x="0" y="572" name="Fringe 1"/>
+        <NestedArtboard artboardId="17:1" x="240" y="572" name="Fringe 2"/>
+        <NestedArtboard artboardId="17:1" x="480" y="572" name="Fringe 3"/>
+        <NestedArtboard artboardId="17:1" x="720" y="572" name="Fringe 4"/>
+        <NestedArtboard artboardId="17:1" x="960" y="572" name="Fringe 5"/>
+        <NestedArtboard artboardId="17:1" x="1200" y="572" name="Fringe 6"/>
+        <NestedArtboard artboardId="17:1" x="1440" y="572" name="Fringe 7"/>
+        <NestedArtboard artboardId="17:1" x="1680" y="572" name="Fringe 8"/>
+        <Node name="railing">
+            <Shape x="951.5" y="870" name="path">
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="-485.5" y="-48"/>
+                    <StraightVertex x="-478.5" y="-48"/>
+                    <StraightVertex x="-478.5" y="48"/>
+                    <StraightVertex x="-485.5" y="48"/>
+                </PointsPath>
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="-3.5" y="-48"/>
+                    <StraightVertex x="3.5" y="-48"/>
+                    <StraightVertex x="3.5" y="36"/>
+                    <StraightVertex x="-3.5" y="36"/>
+                </PointsPath>
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="478.5" y="-48"/>
+                    <StraightVertex x="485.5" y="-48"/>
+                    <StraightVertex x="485.5" y="48"/>
+                    <StraightVertex x="478.5" y="48"/>
+                </PointsPath>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FF6B4033" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="960" y="847.245" name="path">
+                <PointsPath name="Path">
+                    <CubicDetachedVertex x="-960" y="-7.24451" outRotation="-0.016665" outDistance="200.028"/>
+                    <CubicMirroredVertex x="-340" y="-5.24451" rotation="0.0218716" distance="213.384"/>
+                    <CubicMirroredVertex x="280" y="-9.24451" rotation="-0.0366501" distance="200.134"/>
+                    <CubicDetachedVertex x="960" y="-5.24451" inRotation="-3.10214" inDistance="253.531"/>
+                </PointsPath>
+                <PointsPath name="Path">
+                    <CubicDetachedVertex x="-960" y="6.75549" outRotation="0.0117643" outDistance="226.682"/>
+                    <CubicMirroredVertex x="-260" y="3.75549" rotation="-0.0194421" distance="240.045"/>
+                    <CubicMirroredVertex x="440" y="8.75549" rotation="0.0352795" distance="226.808"/>
+                    <CubicDetachedVertex x="960" y="4.75549" inRotation="3.05294" inDistance="120.473"/>
+                </PointsPath>
+                <Stroke thickness="1.6" name="Stroke">
+                    <SolidColor colorValue="FF5C362B" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="960" y="847" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="1920" height="42" name="Path"/>
+                <Fill name="Fill">
+                    <LinearGradient startX="-960" startY="-21" endX="-960" endY="21" name="Gradient">
+                        <GradientStop colorValue="FF7A4A3A" position="0"/>
+                        <GradientStop colorValue="FF4A2A22" position="0.14"/>
+                        <GradientStop colorValue="FF2E1814" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+            <Shape x="960" y="870" name="path">
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="-494" y="-50"/>
+                    <StraightVertex x="-470" y="-50"/>
+                    <StraightVertex x="-470" y="50"/>
+                    <StraightVertex x="-494" y="50"/>
+                </PointsPath>
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="-12" y="-50"/>
+                    <StraightVertex x="12" y="-50"/>
+                    <StraightVertex x="12" y="40"/>
+                    <StraightVertex x="-12" y="40"/>
+                </PointsPath>
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="470" y="-50"/>
+                    <StraightVertex x="494" y="-50"/>
+                    <StraightVertex x="494" y="50"/>
+                    <StraightVertex x="470" y="50"/>
+                </PointsPath>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FF2E1814" name="Color"/>
+                </Fill>
+            </Shape>
+        </Node>
+        <Node name="lowWall">
+            <Shape x="960" y="1016" name="path">
+                <PointsPath name="Path">
+                    <StraightVertex x="-960" y="0"/>
+                    <StraightVertex x="960" y="0"/>
+                </PointsPath>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FF000000" name="Color"/>
+                </Fill>
+                <Stroke thickness="2" name="Stroke">
+                    <SolidColor colorValue="FF8F755E" name="Color"/>
+                </Stroke>
+            </Shape>
+            <Shape x="960" y="1028" name="path">
+                <PointsPath isClosed="true" name="Path">
+                    <StraightVertex x="-960" y="-12"/>
+                    <StraightVertex x="960" y="-12"/>
+                    <StraightVertex x="960" y="12"/>
+                    <StraightVertex x="-960" y="12"/>
+                </PointsPath>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFC2A78B" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="960" y="911" name="path">
+                <PointsPath isClosed="true" name="Path">
+                    <CubicDetachedVertex x="-960" y="1" outRotation="-0.0208303" outDistance="640.139"/>
+                    <CubicDetachedVertex x="960" y="1" inRotation="-3.12076" inDistance="640.139"/>
+                    <CubicDetachedVertex x="960" y="9" outRotation="-3.12076" outDistance="640.139"/>
+                    <CubicDetachedVertex x="-960" y="9" inRotation="-0.0208303" inDistance="640.139"/>
+                </PointsPath>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="960" y="971" name="path">
+                <PointsPath isClosed="true" name="Path">
+                    <CubicDetachedVertex x="-960" y="-59" outRotation="-0.0208303" outDistance="640.139"/>
+                    <CubicDetachedVertex x="960" y="-59" inRotation="-3.12076" inDistance="640.139"/>
+                    <StraightVertex x="960" y="69"/>
+                    <StraightVertex x="-960" y="69"/>
+                </PointsPath>
+                <Fill name="Fill">
+                    <LinearGradient startX="-960" startY="-69" endX="-960" endY="69" name="Gradient">
+                        <GradientStop colorValue="FFFBF6EA" position="0"/>
+                        <GradientStop colorValue="FFE6DCCB" position="0.5"/>
+                        <GradientStop colorValue="FFCBBDA8" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+        </Node>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="-1.1103" scaleX="0.44437" scaleY="2.2504" name="Bay 1"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="-1.0841" scaleX="0.46767" scaleY="2.1382" name="Bay 2"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="-1.0551" scaleX="0.49316" scaleY="2.0277" name="Bay 3"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="-1.0227" scaleX="0.52107" scaleY="1.9191" name="Bay 4"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="-0.98647" scaleX="0.55164" scaleY="1.8128" name="Bay 5"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="-0.94579" scaleX="0.58511" scaleY="1.7091" name="Bay 6"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="-0.89994" scaleX="0.62166" scaleY="1.6086" name="Bay 7"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="-0.84811" scaleX="0.6614" scaleY="1.5119" name="Bay 8"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="-0.78938" scaleX="0.70428" scaleY="1.4199" name="Bay 9"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="-0.72278" scaleX="0.74997" scaleY="1.3334" name="Bay 10"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="-0.64733" scaleX="0.7977" scaleY="1.2536" name="Bay 11"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="-0.56219" scaleX="0.84609" scaleY="1.1819" name="Bay 12"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="-0.46684" scaleX="0.89299" scaleY="1.1198" name="Bay 13"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="-0.3614" scaleX="0.9354" scaleY="1.0691" name="Bay 14"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="-0.24686" scaleX="0.96968" scaleY="1.0313" name="Bay 15"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="-0.12534" scaleX="0.99216" scaleY="1.0079" name="Bay 16"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" name="Bay 17"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="0.12534" scaleX="0.99216" scaleY="1.0079" name="Bay 18"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="0.24686" scaleX="0.96968" scaleY="1.0313" name="Bay 19"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="0.3614" scaleX="0.9354" scaleY="1.0691" name="Bay 20"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="0.46684" scaleX="0.89299" scaleY="1.1198" name="Bay 21"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="0.56219" scaleX="0.84609" scaleY="1.1819" name="Bay 22"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="0.64733" scaleX="0.7977" scaleY="1.2536" name="Bay 23"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="0.72278" scaleX="0.74997" scaleY="1.3334" name="Bay 24"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="0.78938" scaleX="0.70428" scaleY="1.4199" name="Bay 25"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="0.84811" scaleX="0.6614" scaleY="1.5119" name="Bay 26"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="0.89994" scaleX="0.62166" scaleY="1.6086" name="Bay 27"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="0.94579" scaleX="0.58511" scaleY="1.7091" name="Bay 28"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="0.98647" scaleX="0.55164" scaleY="1.8128" name="Bay 29"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="1.0227" scaleX="0.52107" scaleY="1.9191" name="Bay 30"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="1.0551" scaleX="0.49316" scaleY="2.0277" name="Bay 31"/>
+        <NestedArtboard artboardId="11:1" x="960" y="990" rotation="1.0841" scaleX="0.46767" scaleY="2.1382" name="Bay 32"/>
+        <NestedArtboard artboardId="10:1" x="960" y="990" rotation="1.1103" scaleX="0.44437" scaleY="2.2504" name="Bay 33"/>
+        <Shape x="960" y="480" name="Dark behind the eave">
+            <Rectangle width="1920" height="110" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF2A1914" name="Color"/>
+            </Fill>
+        </Shape>
+    </Artboard>
+    <ComponentAsset artboardId="20:1" name="Veranda"/>
+</Rive>

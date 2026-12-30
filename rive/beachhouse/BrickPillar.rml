@@ -1,0 +1,445 @@
+<Rive version="1" kind="fragment">
+    <Artboard styleId="12:5" width="170" height="464" name="BrickPillar" isComponent="true" x="6700" y="0" id="12:1">
+        <LayoutComponentStyle name="Artboard Style" id="12:5"/>
+        <Shape x="85" y="232" name="eaveShade">
+            <Rectangle originX="0.5" originY="0.5" width="170" height="464" name="Path"/>
+            <Fill name="Fill">
+                <LinearGradient startX="-85" startY="-232" endX="-85" endY="232" name="Gradient">
+                    <GradientStop colorValue="8C1D0E0B" position="0"/>
+                    <GradientStop colorValue="001D0E0B" position="0.22"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Shape x="85" y="232" name="shade">
+            <Rectangle originX="0.5" originY="0.5" width="170" height="464" name="Path"/>
+            <Fill name="Fill">
+                <LinearGradient startX="-85" startY="-232" endX="85" endY="-232" name="Gradient">
+                    <GradientStop colorValue="472B1510" position="0"/>
+                    <GradientStop colorValue="002B1510" position="0.35"/>
+                    <GradientStop colorValue="0D2B1510" position="0.8"/>
+                    <GradientStop colorValue="6B2B1510" position="0.82"/>
+                    <GradientStop colorValue="4D2B1510" position="1"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+        <Node x="0" y="432" name="Use">
+            <Node name="q">
+                <Shape x="155" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB4674A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="120" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="32" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB96C4E" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="64" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="70" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA0523A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="12" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="24" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFBD7252" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="155" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF9B4F38" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="99" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="72" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFC98665" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="29" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="58" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA85A40" name="Color"/>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="0" y="378" name="Use">
+            <Node name="p">
+                <Shape x="155" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA5563C" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="120" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="32" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFAC5D42" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="64" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="70" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFC07A5A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="12" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="24" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF9B4F38" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="155" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFBD7252" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="99" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="72" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA5563C" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="29" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="58" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB4674A" name="Color"/>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="0" y="324" name="Use">
+            <Node name="q">
+                <Shape x="155" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB4674A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="120" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="32" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB96C4E" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="64" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="70" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA0523A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="12" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="24" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFBD7252" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="155" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF9B4F38" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="99" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="72" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFC98665" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="29" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="58" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA85A40" name="Color"/>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="0" y="270" name="Use">
+            <Node name="p">
+                <Shape x="155" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA5563C" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="120" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="32" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFAC5D42" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="64" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="70" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFC07A5A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="12" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="24" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF9B4F38" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="155" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFBD7252" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="99" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="72" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA5563C" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="29" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="58" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB4674A" name="Color"/>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="0" y="216" name="Use">
+            <Node name="q">
+                <Shape x="155" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB4674A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="120" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="32" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB96C4E" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="64" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="70" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA0523A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="12" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="24" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFBD7252" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="155" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF9B4F38" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="99" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="72" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFC98665" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="29" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="58" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA85A40" name="Color"/>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="0" y="162" name="Use">
+            <Node name="q">
+                <Shape x="155" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB4674A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="120" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="32" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB96C4E" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="64" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="70" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA0523A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="12" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="24" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFBD7252" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="155" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF9B4F38" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="99" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="72" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFC98665" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="29" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="58" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA85A40" name="Color"/>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="0" y="108" name="Use">
+            <Node name="p">
+                <Shape x="155" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA5563C" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="120" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="32" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFAC5D42" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="64" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="70" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFC07A5A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="12" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="24" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF9B4F38" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="155" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFBD7252" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="99" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="72" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA5563C" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="29" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="58" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB4674A" name="Color"/>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+        <Node x="0" y="54" name="Use">
+            <Node name="q">
+                <Shape x="155" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB4674A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="120" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="32" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFB96C4E" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="64" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="70" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA0523A" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="12" y="40.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="24" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFBD7252" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="155" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FF9B4F38" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="99" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="72" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFC98665" name="Color"/>
+                    </Fill>
+                </Shape>
+                <Shape x="29" y="13.5" name="rect">
+                    <Rectangle originX="0.5" originY="0.5" width="58" height="23" cornerRadiusTL="2" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFA85A40" name="Color"/>
+                    </Fill>
+                </Shape>
+            </Node>
+        </Node>
+        <Node name="p">
+            <Shape x="155" y="40.5" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFA5563C" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="120" y="40.5" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="32" height="23" cornerRadiusTL="2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFAC5D42" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="64" y="40.5" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="70" height="23" cornerRadiusTL="2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFC07A5A" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="12" y="40.5" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="24" height="23" cornerRadiusTL="2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FF9B4F38" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="155" y="13.5" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="30" height="23" cornerRadiusTL="2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFBD7252" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="99" y="13.5" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="72" height="23" cornerRadiusTL="2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFA5563C" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="29" y="13.5" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="58" height="23" cornerRadiusTL="2" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFB4674A" name="Color"/>
+                </Fill>
+            </Shape>
+        </Node>
+        <Shape x="85" y="232" name="mortar">
+            <Rectangle originX="0.5" originY="0.5" width="170" height="464" name="Path"/>
+            <Fill name="Fill">
+                <SolidColor colorValue="FF54342B" name="Color"/>
+            </Fill>
+        </Shape>
+    </Artboard>
+    <ComponentAsset artboardId="12:1" name="BrickPillar"/>
+</Rive>

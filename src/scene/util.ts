@@ -1,6 +1,8 @@
 import { CanvasTexture, Matrix4, Object3D, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Tela de toque: celular ou tablet, com menos folga de GPU. */
+export const coarse = matchMedia('(pointer: coarse)').matches
 
 /** Aleatório determinístico: a cena é igual para todos e entre renders. */
 export function seeded(seed: number) {

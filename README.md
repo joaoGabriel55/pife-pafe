@@ -57,6 +57,7 @@ Once the GitHub repository is connected (`vercel git connect`), every push to `m
 - `api/ws.ts`: Vercel WebSocket function
 - `src/i18n.ts`: every text in the interface, per language
 - `src/scene/`: veranda, sea, characters and table
+- `rive/beachhouse/`: the beach house, drawn in Rive. After editing, `npm run scene` rebuilds `public/beachhouse.riv` (needs the [Rive CLI](https://rive.app/cli) and `rive login`)
 
 ## Credits
 

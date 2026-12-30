@@ -246,8 +246,10 @@ const RISE = 2.2
 
 export function Seascape({ place }: { place: Place }) {
   const high = place === 'hillside'
+  const drawn = place === 'beachhouse' // o Rive desenha a terra; daqui só o céu e o mar
   uniforms.uSwell.value.set(high ? 150 : 60, high ? 330 : 190)
-  uniforms.uShore.value = high ? 118 : 17
+  uniforms.uShore.value = high ? 118 : drawn ? 0 : 17
+  if (drawn) return <SkyAndSea y={SEA_Y} />
   return (
     <>
       <SkyAndSea y={high ? HILL_SEA_Y : SEA_Y} />

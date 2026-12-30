@@ -1,0 +1,156 @@
+<Rive version="1" kind="fragment">
+    <Artboard styleId="22:5" clip="true" width="2080" height="400" name="Lights" isComponent="true" x="6700" y="2400" id="22:1">
+        <LayoutComponentStyle name="Artboard Style" id="22:5"/>
+        <Shape x="758" y="252" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="72" height="72" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="36" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Shape x="1646" y="201" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="112" height="112" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="56" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Shape x="1243" y="219" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="68" height="68" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="34" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Shape x="1333" y="177" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="68" height="68" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="34" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Node name="Group">
+            <Shape x="758" y="252" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="24" height="16" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFCA70" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="1939" y="222" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="38" height="32" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFCA70" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="1646" y="201" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="40" height="34" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFCA70" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="1303" y="219" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="26" height="14" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFCA70" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="1243" y="219" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="26" height="14" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFCA70" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="1333" y="177" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="22" height="18" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFCA70" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="1214" y="172" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="16" height="12" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFCA70" name="Color"/>
+                </Fill>
+            </Shape>
+            <Shape x="1158" y="172" name="rect">
+                <Rectangle originX="0.5" originY="0.5" width="16" height="12" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFFFCA70" name="Color"/>
+                </Fill>
+            </Shape>
+        </Node>
+        <Shape x="1474" y="52" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="120" height="120" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="60" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Shape x="1183" y="124" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="80" height="80" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="40" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Shape x="895" y="132" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="28" height="28" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="14" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Shape x="860" y="116" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="44" height="44" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="22" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Shape x="803" y="84" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="68" height="68" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="34" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+        <Shape x="748" y="54" name="circle">
+            <Ellipse originX="0.5" originY="0.5" width="120" height="120" name="Path"/>
+            <Fill name="Fill">
+                <RadialGradient startX="0" startY="0" endX="60" endY="0" name="Gradient">
+                    <GradientStop colorValue="FFFFD98A" position="0"/>
+                    <GradientStop colorValue="8CFFB850" position="0.25"/>
+                    <GradientStop colorValue="00FF9A3C" position="1"/>
+                </RadialGradient>
+            </Fill>
+        </Shape>
+    </Artboard>
+    <ComponentAsset artboardId="22:1" name="Lights"/>
+</Rive>

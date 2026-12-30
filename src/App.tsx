@@ -124,6 +124,9 @@ function Home({ joining, enter, dress }: { joining: boolean; enter: (name: strin
         {t.music}: <a href="https://incompetech.com" target="_blank" rel="noreferrer">“Bossa Antigua”, Kevin MacLeod</a> (
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)
       </small>
+      <small className="credit">
+        <a href="https://ko-fi.com/gabrielquaresma" target="_blank" rel="noreferrer">☕ {t.donate}</a>
+      </small>
     </main>
   )
 }
