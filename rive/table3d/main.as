@@ -1,6 +1,4 @@
 // Protótipo: a mesa do jogo em 3D no Rive. A malha e a textura saem de tools/rive-3d.
-import { Artboard } from "rive/artboard";
-import { Canvas } from "rive/canvas";
 import { PropertyBoolean, PropertyNumber, PropertyString, PropertyTrigger, ViewModel } from "rive/data";
 import { Layout, Context } from "rive/host";
 import { Renderer } from "rive/renderer";
@@ -28,18 +26,13 @@ import { Quality } from "./quality";
 import { Land, Scenery } from "./scenery";
 
 const kGroups: i32 = 10;
-const kFrameBytes: u32 = (4 + 10) * 64 + 28 * 16;
+const kFrameBytes: u32 = (4 + 10) * 64 + 26 * 16;
 const kSamples: u32 = 4;
 // Teto de pixels: um celular denso pediria nove vezes o tamanho do layout.
 const kMaxPixels: f64 = 3000000;
 const kPhoneMaxPixels: f64 = 1000000;
 // Fração da resolução em cada nível de qualidade.
 const kLevels: f64[] = [1, 0.8, 0.65, 0.5];
-// Folha da casa de praia, em pixels. O balanço é lento e ela custa caro: não precisa de 60 redesenhos por segundo.
-const kSheetWidth: f64 = 2080;
-const kSheetHeight: f64 = 1540;
-const kSheetRate: f64 = 20;
-const kSheetSlowRate: f64 = 8;
 
 function attr(format: VertexFormat, slot: u32, offset: u32): GPUVertexAttribute {
     return new GPUVertexAttribute(format, slot, offset);
@@ -113,25 +106,6 @@ function piecePipeline(module: GPUShaderModule, depth: TextureFormat, color: GPU
 }
 
 /** O triângulo do fundo: sem vértices, desenhado só onde a mesa não cobriu. */
-function backdrop(module: GPUShaderModule, canvas: GPUCanvas): GPUPipeline {
-    let ds = new GPUDepthStencilDesc();
-    ds.format = TextureFormat.depth24plusStencil8;
-    ds.compare = CompareFunction.lessEqual;
-    ds.write = false;
-    let color = new GPUColorTargetDesc();
-    color.format = <TextureFormat>canvas.format;
-    let desc = new GPUPipelineDesc();
-    desc.vertexModule = module;
-    desc.vertexEntryPoint = "vsBack";
-    desc.fragmentModule = module;
-    desc.fragmentEntryPoint = "fsBack";
-    desc.cullMode = CullMode.none;
-    desc.depthStencil = ds;
-    desc.colorTargets = [color];
-    desc.sampleCount = kSamples;
-    return new GPUPipeline(desc);
-}
-
 function target(width: u32, height: u32, format: TextureFormat, samples: u32): GPUTexture {
     let desc = new GPUTextureDesc();
     desc.width = width;
@@ -143,8 +117,6 @@ function target(width: u32, height: u32, format: TextureFormat, samples: u32): G
 }
 
 export class Main extends Layout {
-    @input sheet: Artboard? = null;
-    drawn: Canvas? = null;
     match: Match = new Match();
     hand: Hand = new Hand();
     bar: Bar? = null;
@@ -174,13 +146,9 @@ export class Main extends Layout {
     elapsed: PropertyNumber? = null;
     told: f64 = NaN;
     clock: f64 = -1;
-    sheetAge: f64 = 1;
     glassPipe: GPUPipeline? = null;
     glassFrame: GPUBindGroup? = null;
     glassTextures: GPUBindGroup? = null;
-    backPipe: GPUPipeline? = null;
-    backFrame: GPUBindGroup? = null;
-    backTextures: GPUBindGroup? = null;
     canvas: GPUCanvas? = null;
     color: GPUTexture? = null;
     depth: GPUTexture? = null;
@@ -268,9 +236,6 @@ export class Main extends Layout {
         this.scenePipe = scenePipe;
         let glassPipe = pipeline(scene, 5, CullMode.none, TextureFormat.depth24plusStencil8, canvas, true);
         this.glassPipe = glassPipe;
-        let backPipe = backdrop(scene, canvas);
-        this.backPipe = backPipe;
-        this.drawn = context.canvas();
         this.pieces = new Pieces();
         let piecePipe = piecePipeline(scene, TextureFormat.depth24plusStencil8, canvas);
         let pieceShadowPipe = piecePipeline(shadow, TextureFormat.depth32float, null);
@@ -283,7 +248,6 @@ export class Main extends Layout {
         this.glassFrame = new GPUBindGroup(glassPipe.getBindGroupLayout(0), ubo);
         this.pieceFrame = new GPUBindGroup(piecePipe.getBindGroupLayout(0), ubo);
         this.pieceShadowFrame = new GPUBindGroup(pieceShadowPipe.getBindGroupLayout(0), ubo);
-        this.backFrame = new GPUBindGroup(backPipe.getBindGroupLayout(0), ubo);
         return true;
     }
 
@@ -327,8 +291,6 @@ export class Main extends Layout {
             let shade = target(this.shadeSize, this.shadeSize, TextureFormat.depth32float, 1);
             this.shade = shade;
             this.shadeView = shade.view();
-            let part = phone ? 0.5 : 1;
-            this.drawn!.resize(<u32>(kSheetWidth * part), <u32>(kSheetHeight * part));
         }
     }
 
@@ -344,9 +306,10 @@ export class Main extends Layout {
         return this.width <= this.height * 0.8;
     }
 
-    /** A varanda em 3D; a casa de praia é um desenho à parte. Sem resposta do servidor, vale o cenário padrão, a ladeira. */
-    outdoors(): bool {
-        return this.match.place != "beachhouse";
+    /** Sem resposta do servidor, vale o cenário padrão, a ladeira. */
+    land(): Land {
+        let place = this.match.place;
+        return place == "beachhouse" ? Land.beachhouse : place == "beachfront" ? Land.beachfront : Land.hillside;
     }
 
     /** 0 = paisagem, 1 = celular em pé. */
@@ -437,7 +400,6 @@ export class Main extends Layout {
         let step: f32 = calm ? 60 : <f32>seconds;
         if (!calm) {
             this.time += <f32>seconds;
-            this.sheetAge += seconds;
         }
         this.wait -= seconds;
         this.match.hold -= seconds;
@@ -516,22 +478,12 @@ export class Main extends Layout {
         this.vec(at, day.tone(tone, 0) * power, day.tone(tone, 1) * power, day.tone(tone, 2) * power, w);
     }
 
-    // Cor do dia a caminho de outra cor: `above` de dia, `night` com a lâmpada acesa.
-    shift(at: u32, r: f32, g: f32, b: f32): void {
-        let day = this.day!;
-        let k = day.level(Level.lamp);
-        let x = day.tone(Tone.above, 0);
-        let y = day.tone(Tone.above, 1);
-        let z = day.tone(Tone.above, 2);
-        this.vec(at, x + (r - x) * k, y + (g - y) * k, z + (b - z) * k, 0);
-    }
-
     /** Câmera do quadro, conforme o formato da tela e o ponteiro. */
     aim(): void {
         let aspect = this.width / this.height;
         let tall = this.tall();
         let fov = (55 + 11 * tall) * Mathf.PI / 180;
-        let proj = Mat4.perspective(fov, aspect, 0.1, this.outdoors() ? 1000 : 60);
+        let proj = Mat4.perspective(fov, aspect, 0.1, 1000);
         let view = Mat4.lookAt(this.px * 0.1, 1.66 + tall * 0.24 + this.py * 0.04, 1.95 + tall * 1.6, 0, 0.88 - tall * 0.5, -1, 0, 1, 0);
         this.camera = proj * view;
         this.camera.writeToBuffer(this.bytes, 0);
@@ -584,12 +536,10 @@ export class Main extends Layout {
         let y = day.tone(Tone.body, 1);
         let z = day.tone(Tone.body, 2);
         this.tone(at + 320, Tone.body, 1 / Mathf.sqrt(x * x + y * y + z * z), 0);
-        this.shift(at + 336, day.tone(Tone.tint, 0), day.tone(Tone.tint, 1), day.tone(Tone.tint, 2));
-        this.shift(at + 352, 0.694, 0.352, 0.162); // #d9a070, a varanda à luz da lâmpada
-        this.vec(at + 368, 5 * lamp, 2.369 * lamp, 0.651 * lamp, 0); // #ffb765
-        this.tone(at + 384, Tone.tint, 1, day.level(Level.bounce));
+        this.vec(at + 336, 5 * lamp, 2.369 * lamp, 0.651 * lamp, 0); // #ffb765
+        this.tone(at + 352, Tone.tint, 1, day.level(Level.bounce));
         for (let i = 0; i < 3; i++) {
-            this.tone(at + 400 + <u32>i * 16, <Tone>(<i32>Tone.hillA + i), 1, 0);
+            this.tone(at + 368 + <u32>i * 16, <Tone>(<i32>Tone.hillA + i), 1, 0);
         }
         this.frame!.update(0, this.bytes);
         let drawing = this.canDraw();
@@ -618,20 +568,11 @@ export class Main extends Layout {
             return false;
         }
         let view = atlas.view();
-        // a folha precisa de um primeiro desenho antes de virar textura
-        this.drawSheet();
-        let sheet = this.drawn!.image.view();
         let faces = cards.view();
-        if (view == null || sheet == null || faces == null) {
+        if (view == null || faces == null) {
             return false;
         }
-        let smooth = new GPUSampler(Filter.linear, Filter.linear, Filter.linear, WrapMode.clampToEdge, WrapMode.clampToEdge);
         let compare = new GPUSampler(Filter.linear, Filter.linear, Filter.nearest, WrapMode.clampToEdge, WrapMode.clampToEdge, CompareFunction.lessEqual);
-        this.backTextures = new GPUBindGroup(
-            this.backPipe!.getBindGroupLayout(1), [],
-            [new GPUBindGroupTexture(2, shade), new GPUBindGroupTexture(4, sheet)],
-            [new GPUBindGroupSampler(1, smooth), new GPUBindGroupSampler(3, compare)],
-        );
         this.scenery!.shadeWith(shade, compare);
         this.textures = this.painted(this.scenePipe!, view, shade, compare);
         this.pieceTextures = this.painted(this.piecePipe!, faces, shade, compare, 5);
@@ -645,9 +586,6 @@ export class Main extends Layout {
             return;
         }
         this.writeFrame();
-        if (!this.outdoors()) {
-            this.drawSheet();
-        }
 
         // ninguém se mexe depressa: abaixo da qualidade cheia, a sombra é refeita a cada três quadros
         if (this.quality.level == 0 || this.frames % 3 == 0) {
@@ -655,22 +593,6 @@ export class Main extends Layout {
         }
         this.frames++;
         this.drawScene(canvas, renderer);
-    }
-
-    drawSheet(): void {
-        let sheet = this.sheet;
-        let drawn = this.drawn;
-        if (sheet == null || drawn == null || this.sheetAge < 1 / (this.quality.level == 0 ? kSheetRate : kSheetSlowRate)) {
-            return;
-        }
-        sheet.advance(this.sheetAge);
-        this.sheetAge = 0;
-        let to = drawn.beginFrame();
-        if (to != null) {
-            to.transform(Mat2D.withScale(<f32>(<f64>drawn.width / kSheetWidth), <f32>(<f64>drawn.height / kSheetHeight)));
-            sheet.draw(to);
-            drawn.endFrame();
-        }
     }
 
     drawShadow(canvas: GPUCanvas): void {
@@ -686,9 +608,7 @@ export class Main extends Layout {
         pass.setPipeline(this.pieceShadowPipe!);
         pass.setBindGroup(0, this.pieceShadowFrame!);
         this.pieces!.draw(pass);
-        if (this.outdoors()) {
-            this.scenery!.drawShadow(pass);
-        }
+        this.scenery!.drawShadow(pass, this.land());
         pass.finish();
     }
 
@@ -715,14 +635,7 @@ export class Main extends Layout {
         pass.setBindGroup(0, this.pieceFrame!);
         pass.setBindGroup(1, this.pieceTextures!);
         this.pieces!.draw(pass);
-        if (this.outdoors()) {
-            this.scenery!.draw(pass, this.match.place == "beachfront" ? Land.beachfront : Land.hillside);
-        } else {
-            pass.setPipeline(this.backPipe!);
-            pass.setBindGroup(0, this.backFrame!);
-            pass.setBindGroup(1, this.backTextures!);
-            pass.draw(3);
-        }
+        this.scenery!.draw(pass, this.land());
         // o vidro por último, para o fundo aparecer através dele
         this.people!.bind(pass);
         pass.setPipeline(this.glassPipe!);

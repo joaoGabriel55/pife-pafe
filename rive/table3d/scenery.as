@@ -1,15 +1,19 @@
-// A varanda e o que se vê dela: a ladeira ou a beira-mar. Quem grava scenery.mesh é tools/rive-3d/scenery.ts.
+// As varandas e o que se vê delas: a ladeira e a beira-mar na caiada, a vila na de tijolo. Quem grava scenery.mesh é tools/rive-3d/scenery.ts.
 import {
     GPUBindGroup, GPUBindGroupSampler, GPUBindGroupTexture, GPUBindGroupUBO, GPUBuffer, GPUCanvas, GPUColorTargetDesc, GPUDepthStencilDesc,
     GPUPipeline, GPUPipelineDesc, GPURenderPass, GPUSampler, GPUShaderModule, GPUTextureView, GPUVertexAttribute, GPUVertexBufferLayout,
 } from "rive/gpu";
 import { BufferUsage, CompareFunction, CullMode, IndexFormat, TextureFormat, VertexFormat } from "rive/gpu_enums";
 
-// trechos do arquivo: varanda, ladeira e beira-mar; em cada um, sólidos, contorno, sombra e mar
-const kRanges: u32 = 12;
+// trechos do arquivo: varanda, ladeira, beira-mar, varanda de tijolo e vila; em cada um, sólidos, contorno, sombra e mar
+const kRanges: u32 = 20;
 const kHead: u32 = 4 + kRanges * 4;
 
-export enum Land { veranda, hillside, beachfront }
+export enum Land { veranda, hillside, beachfront, porch, beachhouse }
+
+function shelter(land: Land): Land {
+    return land == Land.beachhouse ? Land.porch : Land.veranda;
+}
 enum Part { solid, ink, shadow, sea }
 const kPointStride: u32 = 20;
 
@@ -101,11 +105,11 @@ export class Scenery {
         pass.drawIndexed(load<u32>(counts + <usize>index * 4), 1, first);
     }
 
-    drawShadow(pass: GPURenderPass): void {
+    drawShadow(pass: GPURenderPass, land: Land): void {
         pass.setPipeline(this.shadowPipe);
         pass.setBindGroup(0, this.shadowFrame);
         this.bind(pass);
-        this.range(pass, Land.veranda, Part.shadow);
+        this.range(pass, shelter(land), Part.shadow);
     }
 
     /** Depois da mesa: terra, contorno, mar e, só onde sobrou, o céu. */
@@ -114,12 +118,12 @@ export class Scenery {
         pass.setPipeline(this.solidPipe);
         pass.setBindGroup(0, this.solidFrame);
         pass.setBindGroup(1, this.shade!);
-        this.range(pass, Land.veranda, Part.solid);
+        this.range(pass, shelter(land), Part.solid);
         this.range(pass, land, Part.solid);
         pass.setPipeline(this.inkPipe);
         pass.setBindGroup(0, this.inkFrame);
-        this.range(pass, Land.veranda, Part.ink);
-        if (land == Land.hillside) {
+        this.range(pass, shelter(land), Part.ink);
+        if (land != Land.beachfront) {
             this.range(pass, land, Part.ink); // na praia nada tem contorno
         }
         pass.setPipeline(this.seaPipe);

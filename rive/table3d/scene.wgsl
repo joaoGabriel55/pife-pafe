@@ -29,8 +29,6 @@ struct Frame {
   haze: vec4<f32>,
   // direção do sol ou da lua
   body: vec4<f32>,
-  town: vec4<f32>,
-  porch: vec4<f32>,
   bulb: vec4<f32>,
   // paisagem distante, na cor da hora; dusk.w: luz rebatida
   dusk: vec4<f32>,
@@ -183,11 +181,7 @@ fn glow(world: vec3<f32>, n: vec3<f32>, toon: bool) -> vec3<f32> {
   return vec4<f32>(c, 1.0);
 }
 
-// ---- Fundo: a casa de praia vista da mesa, num triângulo só atrás de tudo ----
-// Cada pixel segue o raio do olho e para no primeiro plano opaco; céu e mar só são calculados onde aparecem.
-// Medidas de src/scene/BeachHouse.tsx; céu e mar de src/scene/Seascape.tsx.
-@group(1) @binding(4) var sheet: texture_2d<f32>;
-
+// ---- Céu e mar de src/scene/Seascape.tsx; o céu é um triângulo só atrás de tudo ----
 struct Back {
   @builtin(position) clip: vec4<f32>,
   @location(0) at: vec2<f32>,
@@ -273,26 +267,9 @@ fn sea(p: vec2<f32>, dist: f32, d: vec3<f32>, calmed: vec2<f32>) -> vec3<f32> {
   return mix(c, f.haze.rgb, smoothstep(120.0, 420.0, dist) * 0.4);
 }
 
-/// Um recorte da folha, em pixels de 2080x1540; a cor já vem multiplicada pela transparência.
-fn piece(uv: vec2<f32>, at: vec2<f32>, size: vec2<f32>, tint: vec3<f32>) -> vec4<f32> {
-  if (any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0))) { return vec4<f32>(0.0); }
-  let c = textureSampleLevel(sheet, smooth_, (at + 1.0 + uv * (size - 2.0)) / vec2<f32>(2080.0, 1540.0), 0.0);
-  let tone = linear(clamp(c.rgb / max(c.a, 0.004), vec3<f32>(0.0), vec3<f32>(1.0))) * tint;
-  return vec4<f32>(srgb(tone) * c.a, c.a);
-}
 fn plain(base: vec3<f32>, world: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
   return srgb(aces(base * glow(world, n, false) * 0.31831 + 0.017 * f.sun.w));
 }
-fn ground(p: vec3<f32>, blur: f32) -> vec3<f32> {
-  let at = vec2<f32>(p.x + 4.7, p.z + 2.9) / vec2<f32>(0.5875, 0.5125);
-  let k = hash(floor(at) + 3.0);
-  let tile = mix(vec3<f32>(0.687, 0.527, 0.371), vec3<f32>(0.807, 0.672, 0.521), floor(k * 4.0) / 3.0);
-  let edge = 0.5 - abs(fract(at) - 0.5);
-  let soft = blur / 0.55;
-  let grout = 1.0 - smoothstep(0.0234 - soft, 0.0234 + soft, min(edge.x, edge.y));
-  return plain(mix(tile, vec3<f32>(0.376, 0.262, 0.175), grout), p, vec3<f32>(0.0, 1.0, 0.0));
-}
-
 fn turned() -> mat3x3<f32> {
   return transpose(mat3x3<f32>(f.view[0].xyz, f.view[1].xyz, f.view[2].xyz));
 }
@@ -300,43 +277,7 @@ fn ray(at: vec2<f32>) -> vec3<f32> {
   return normalize(turned() * vec3<f32>(at.x / f.proj[0][0], at.y / f.proj[1][1], -1.0));
 }
 
-@fragment fn fsBack(o: Back) -> @location(0) vec4<f32> {
-  let eye = -(turned() * f.view[3].xyz);
-  let d = ray(o.at);
-  // tamanho de um pixel no piso, para o rejunte não serrilhar
-  let foot = eye + d * (eye.y / max(-d.y, 0.001));
-  let blur = clamp(max(length(dpdx(foot.xz)), length(dpdy(foot.xz))), 0.002, 0.2);
-
-  let side = eye + d * ((4.65 - eye.x * sign(d.x)) / max(abs(d.x), 0.0001));
-  if (d.y < 0.0 && foot.z > -2.9 && abs(foot.x) < 4.65) { return vec4<f32>(ground(foot, blur), 1.0); }
-  if (side.z > -2.9 && side.z < 5.3 && side.y < 5.15) {
-    return vec4<f32>(plain(vec3<f32>(0.863, 0.791, 0.672), side, vec3<f32>(-sign(d.x), 0.0, 0.0)), 1.0);
-  }
-
-  // daqui para trás, da frente para o fundo
-  let ahead = 1.0 / max(-d.z, 0.0001);
-  let door = eye + d * ((eye.z + 2.9) * ahead);
-  var c = piece(vec2<f32>(door.x / 9.6 + 0.5, (5.15 - door.y) / 5.2), vec2<f32>(0.0, 400.0), vec2<f32>(1920.0, 1040.0), f.porch.rgb);
-  if (c.a > 0.995) { return vec4<f32>(c.rgb, 1.0); }
-  // o horizonte acompanha a altura dos olhos
-  let grow = 3.4742;
-  let town = eye + d * ((eye.z + 14.9) * ahead);
-  let uv = vec2<f32>(town.x / (10.4 * grow) + 0.5, 0.5 - (town.y - eye.y + 0.16 * grow) / (2.0 * grow));
-  if (f.mid.w > 0.0) {
-    // as janelas e os postes acesos somam luz sobre a vila
-    c = vec4<f32>(c.rgb + piece(uv, vec2<f32>(0.0, 1440.0), vec2<f32>(520.0, 100.0), vec3<f32>(1.0)).rgb * f.mid.w * (1.0 - c.a), c.a);
-  }
-  c = c + piece(uv, vec2<f32>(0.0), vec2<f32>(2080.0, 400.0), f.town.rgb) * (1.0 - c.a);
-  if (c.a > 0.995) { return vec4<f32>(c.rgb, 1.0); }
-
-  let far = (eye.y + 3.6) / max(-d.y, 0.00001);
-  let water = eye + d * far;
-  var deep: vec3<f32>;
-  if (d.y < 0.0 && water.z > -825.0) { deep = sea(water.xz, far, d, vec2<f32>(60.0, 190.0)); } else { deep = clouds(d); }
-  return vec4<f32>(c.rgb + srgb(clamp(deep, vec3<f32>(0.0), vec3<f32>(1.0))) * (1.0 - c.a), 1.0);
-}
-
-// ---- Ladeira e beira-mar: malha de tools/rive-3d/scenery.ts, medidas de src/scene/{Veranda,Hillside,Seascape}.tsx ----
+// ---- Varandas e paisagens: malha de tools/rive-3d/scenery.ts, medidas de src/scene/{Veranda,Hillside,Seascape,BeachHouse}.tsx ----
 struct Land {
   @builtin(position) clip: vec4<f32>,
   @location(0) world: vec3<f32>,

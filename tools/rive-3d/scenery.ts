@@ -1,4 +1,4 @@
-/** Empacota a varanda e as duas paisagens dela, ladeira e beira-mar, numa malha só. Quem lê é rive/table3d/scenery.as. */
+/** Empacota as duas varandas e as três paisagens (ladeira, beira-mar e casa de praia) numa malha só. Quem lê é rive/table3d/scenery.as. */
 import { BufferGeometry, Color, DoubleSide, type InstancedMesh, Matrix4, type Mesh, type MeshStandardMaterial, type Object3D, Vector3 } from 'three'
 // @ts-expect-error o three não publica os tipos deste módulo
 import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js'
@@ -11,7 +11,7 @@ type V3 = [number, number, number]
 /** Onde os olhos podem estar: `aim` em rive/table3d/main.as. */
 const EYES: V3[] = [-0.1, 0.1].flatMap((x) => [1.6, 1.95].flatMap((y) => [1.9, 3.6].map((z): V3 => [x, y, z])))
 /** Trechos do arquivo: o nome do grupo na cena e o nível do mar em Seascape.tsx, abaixo do qual nada aparece. */
-const SECTIONS: [string, number | null][] = [['veranda', null], ['hillside', -14], ['beachfront', -3.6]]
+const SECTIONS: [string, number | null][] = [['veranda', null], ['hillside', -14], ['beachfront', -3.6], ['porch', null], ['beachhouse', -3.6]]
 /** Desvio ao simplificar, por metro de distância: menos de um pixel. */
 const DETAIL = 0.0005
 const STRIDE = 20

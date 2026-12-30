@@ -246,27 +246,26 @@ const RISE = 2.2
 
 export function Seascape({ place }: { place: Place }) {
   const high = place === 'hillside'
-  const drawn = place === 'beachhouse' // o Rive desenha a terra; daqui só o céu e o mar
   uniforms.uSwell.value.set(high ? 150 : 60, high ? 330 : 190)
-  uniforms.uShore.value = high ? 118 : drawn ? 0 : 17
-  if (drawn) return <SkyAndSea y={SEA_Y} />
+  uniforms.uShore.value = high ? 118 : 17
   return (
     <>
       <SkyAndSea y={high ? HILL_SEA_Y : SEA_Y} />
       <group position-y={high ? HILL_SEA_Y - SEA_Y * RISE : 0} scale={high ? [FAR, RISE, FAR] : [1, 1, 1]}>
         <FarShore />
       </group>
-      <group position={high ? [0, HILL_SEA_Y - SEA_Y, -86] : [0, 0, 0]}>
-        <Pier />
-      </group>
-      {high ? (
+      {place !== 'beachhouse' && (
+        <group position={high ? [0, HILL_SEA_Y - SEA_Y, -86] : [0, 0, 0]}>
+          <Pier />
+        </group>
+      )}
+      {high && (
         <mesh rotation-x={-Math.PI / 2 - 0.06} position={[0, HILL_SEA_Y + 0.35, -112]}>
           <planeGeometry args={[320, 22]} />
           <meshStandardMaterial color="#f0bd7c" roughness={1} />
         </mesh>
-      ) : (
-        <Beach />
       )}
+      {place === 'beachfront' && <Beach />}
     </>
   )
 }

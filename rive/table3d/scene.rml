@@ -1,5 +1,4 @@
 <Rive version="1" kind="fragment">
-    <!-- A mesa (main.as) recebe a folha da casa de praia (beachhouse/scene.rml) e a coloca no fundo 3D. -->
     <Artboard viewModelId="0:40" viewModelInstanceId="0:41" defaultStateMachineId="0:7" width="1600" height="900" styleId="0:5" name="main" id="0:2">
         <LayoutComponentStyle name="Artboard Style" id="0:5"/>
         <LayoutComponent width="1600" height="900" styleId="0:11" name="Root" id="0:10">
@@ -108,9 +107,7 @@
                     <DataBindContext sourcePathIds="0:40-0:53" propertyKey="800"/>
                 </ArtboardComponentList>
             </LayoutComponent>
-            <ScriptedLayout scriptAssetId="0:80" name="Table" id="0:12">
-                <ScriptInputArtboard artboardId="1:2" name="sheet"/>
-            </ScriptedLayout>
+            <ScriptedLayout scriptAssetId="0:80" name="Table" id="0:12"/>
         </LayoutComponent>
         <StateMachine name="State Machine 1" id="0:7">
             <StateMachineLayer name="Layer 1" id="0:8">

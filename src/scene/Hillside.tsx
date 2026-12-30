@@ -33,7 +33,7 @@ function strip(x0: number, x1: number, lift: number) {
 }
 
 // Janelas que acendem com a lâmpada da varanda.
-const glass = new MeshStandardMaterial({ color: '#35505c', emissive: '#ffc766', emissiveIntensity: 0, roughness: 0.4 })
+export const glass = new MeshStandardMaterial({ color: '#35505c', emissive: '#ffc766', emissiveIntensity: 0, roughness: 0.4 })
 
 /** Rua com casas dos dois lados, do portão até a praia. */
 function Street() {
@@ -113,8 +113,8 @@ function Street() {
   )
 }
 
-/** Carro da família, de frente para a varanda. `tall` = perua. */
-function Car({ at, yaw, color, tall }: { at: V3; yaw: number; color: string; tall?: boolean }) {
+/** Carro da família, de frente para a varanda. `tall` = perua; `shade`: cor da sombra quando o chão não é o calçamento. */
+export function Car({ at, yaw, color, tall, shade }: { at: V3; yaw: number; color: string; tall?: boolean; shade?: string }) {
   const cabin = tall ? 0.72 : 0.56
   const length = tall ? 2.9 : 1.9
   return (
@@ -122,7 +122,7 @@ function Car({ at, yaw, color, tall }: { at: V3; yaw: number; color: string; tal
       {/* a sombra do sol só cobre a varanda: esta é pintada */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.02} scale={[1.15, 2.2, 1]}>
         <circleGeometry args={[1, 24]} />
-        <meshBasicMaterial color="#2b1720" transparent opacity={0.4} depthWrite={false} />
+        {shade ? <meshStandardMaterial color={shade} roughness={1} /> : <meshBasicMaterial color="#2b1720" transparent opacity={0.4} depthWrite={false} />}
       </mesh>
       <Toon geometry={rbox(1.7, 0.6, 3.9, 0.18)} position-y={0.62} color={color} />
       <Toon geometry={rbox(1.5, cabin, length, 0.16)} position={[0, 0.86 + cabin / 2, -0.25]} color={tall ? '#fbf3e2' : color} />

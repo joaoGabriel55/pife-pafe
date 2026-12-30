@@ -5,7 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { Look } from '../../shared/look'
 import type { Action, Place, View } from '../../shared/protocol'
 import { seatPoint, type Slot } from '../seats'
-import { BeachHouse } from './BeachHouse'
+import { Porch, Village } from './BeachHouse'
 import { advance, day } from './day'
 import { Hillside } from './Hillside'
 import { Seascape } from './Seascape'
@@ -147,7 +147,8 @@ export default function Scene(props: { view: View | null; act: (a: Action) => vo
       <SoftLight />
       <Seascape place={props.place} />
       {props.place === 'hillside' && <Hillside />}
-      {props.place === 'beachhouse' ? <BeachHouse /> : <Veranda />}
+      {props.place === 'beachhouse' && <Village />}
+      {props.place === 'beachhouse' ? <Porch /> : <Veranda />}
       {props.dressing ? <Model look={props.dressing} /> : <Table {...props} />}
     </Canvas>
   )

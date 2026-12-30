@@ -8,8 +8,7 @@
   "scripts": {
     "dev": "concurrently -k -n web,ws \"vite --host\" \"tsx watch server/dev.ts\"",
     "build": "tsc && vite build",
-    "test": "tsx --test test/*.test.ts",
-    "scene": "rive rive/beachhouse --publish --output-dir=../../public"
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^5.3.1",

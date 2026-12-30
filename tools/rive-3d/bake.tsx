@@ -16,6 +16,7 @@ import { seatAngle, seatPoint, type Slot } from '../../src/seats'
 import { cardTexture } from '../../src/cardArt'
 import { drawFace, type Mood } from '../../src/scene/face'
 import { Person } from '../../src/scene/People'
+import { Porch, Village } from '../../src/scene/BeachHouse'
 import { Hillside } from '../../src/scene/Hillside'
 import { Seascape } from '../../src/scene/Seascape'
 import { Table } from '../../src/scene/Table'
@@ -373,8 +374,15 @@ createRoot(document.getElementById('root')!).render(
       <group name="beachfront">
         <Seascape place="beachfront" />
       </group>
+      <group name="beachhouse">
+        <Seascape place="beachhouse" />
+        <Village />
+      </group>
       <group name="veranda">
         <Veranda />
+      </group>
+      <group name="porch">
+        <Porch />
       </group>
     </group>
     <Baker />
